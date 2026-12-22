@@ -1,0 +1,2335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E9E1D9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="FactLingo">
+<title>FactLingo – Facts & Vocabulary</title>
+<link rel="manifest" href="manifest.json?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3">
+<style>
+:root{
+  --font-app:Georgia,'Iowan Old Style','Noto Serif','Times New Roman',serif;
+  --bg:#E9E1D9; --surface:#F3EDE6; --surface-2:#E9DFD5; --text:#372E29; --muted:#655850; --border:#D9CDC1;
+  --accent:#7A4E3A; --on-accent:#FFF8F2; --accent-soft:rgba(122,78,58,.13);
+  --success:#47704A; --success-text:#3B613F; --success-soft:rgba(71,112,74,.16); --warn-text:#80540F; --warn-soft:rgba(176,122,32,.18);
+  --danger:#9F3F3A; --danger-soft:rgba(159,63,58,.13);
+  --shadow:0 1px 3px rgba(60,40,25,.07); --radius:14px; --nav-h:64px; --ctx:rgba(122,78,58,.10); --hl:rgba(196,138,52,.30);
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --bg:#1A1513; --surface:#241D1A; --surface-2:#2E2521; --text:#CFC0B2; --muted:#9F9084; --border:#3A302A;
+  --accent:#D8A47F; --on-accent:#1F1613; --accent-soft:rgba(216,164,127,.16);
+  --success:#8FB58A; --success-text:#A3C79C; --success-soft:rgba(143,181,138,.16); --warn-text:#DDB06A; --warn-soft:rgba(221,176,106,.16);
+  --danger:#E0938B; --danger-soft:rgba(224,147,139,.15);
+  --shadow:none; --ctx:rgba(216,164,127,.11); --hl:rgba(216,164,127,.27);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:var(--font-app);background:var(--bg);color:var(--text);overflow:hidden;transition:background .3s,color .3s}
+button,input,select,textarea{font-family:inherit}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 18px 10px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.25rem;letter-spacing:-.01em}
+.logo{width:36px;height:36px;border-radius:10px;display:block}
+.icon-btn{width:44px;height:44px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:1.2rem;display:grid;place-items:center;cursor:pointer}
+main{flex:1;overflow:hidden;position:relative}
+.view{position:absolute;inset:0;overflow-y:auto;padding:4px 16px 24px;display:none;-webkit-overflow-scrolling:touch}
+.view.active{display:block;animation:fade .25s ease}
+#view-facts{overflow:hidden;padding-bottom:6px}
+#view-facts.active{display:flex;flex-direction:column}
+.fact-scroll{flex:1;overflow-y:auto;margin:0 -16px;padding:4px 16px 12px;-webkit-overflow-scrolling:touch}
+.fact-card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;border:1px solid var(--border)}
+.fact-media{position:relative;overflow:hidden;background:var(--surface-2);display:flex;align-items:center;justify-content:center;min-height:170px}
+.fact-blur{position:absolute;inset:-30px;background-size:cover;background-position:center;filter:blur(24px) saturate(1.2);opacity:.55;transform:scale(1.1)}
+.fact-img{position:relative;display:block;width:auto;height:auto;max-width:100%;max-height:44vh;object-fit:contain}
+.cat-bar{flex:none;display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:2px 16px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.cat-bar::-webkit-scrollbar{display:none}
+.cat{flex:none;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:0 14px;min-height:40px;font-weight:700;font-size:.85rem;cursor:pointer;white-space:nowrap}
+.cat.active{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.sent{border-radius:4px;transition:background .2s}
+.sent.ctx{background:var(--ctx)}
+.fav-cat{font-size:.72rem;font-weight:700;color:var(--accent);margin-bottom:2px}
+.fact-noimg{height:100px;background:var(--surface-2);display:grid;place-items:center;font-size:2.6rem}
+.fact-body{padding:18px 18px 20px}
+.fact-tag{font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);font-weight:800}
+.fact-title{font-size:1.45rem;line-height:1.25;margin:6px 0 12px;letter-spacing:-.01em}
+.fact-text{font-size:1.08rem;line-height:1.72}
+.w{cursor:pointer;border-radius:5px;padding:0;transition:background .15s;-webkit-user-select:none;user-select:none}
+.w:hover,.w.active{background:var(--accent-soft)}
+.w.saved{border-bottom:2px dotted var(--accent)}
+.translation-box{margin-top:14px;padding:14px;border-radius:16px;background:var(--surface-2);font-size:.98rem;line-height:1.65;display:none;animation:fade .25s}
+.translation-box.show{display:block}
+.translation-box p{margin-top:6px}
+.tb-label{font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.source{display:inline-block;margin-top:14px;color:var(--muted);font-size:.85rem;text-decoration:none}
+.hint{text-align:center;color:var(--muted);font-size:.8rem;margin:12px 6px 0;line-height:1.4}
+.fact-actions{display:flex;gap:10px;padding:10px 0 4px}
+.btn{border:none;border-radius:16px;font-weight:700;font-size:1rem;min-height:54px;padding:0 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s,opacity .2s;color:var(--text)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn-primary{background:var(--accent);color:var(--on-accent);flex:1}
+#nextBtn{background:var(--surface-2);color:var(--accent);border:1px solid var(--border)}
+#nextBtn .spinner{border-color:var(--accent-soft);border-top-color:var(--accent)}
+.btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+.btn-soft{background:var(--accent-soft);color:var(--accent)}
+.btn-square{width:54px;padding:0;font-size:1.4rem;flex-shrink:0}
+.full{width:100%;margin-top:16px}
+.heart.on{color:var(--danger)}
+.bump{animation:bump .35s ease}
+nav.tabs{display:flex;background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+.tab{flex:1;min-height:var(--nav-h);border:none;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:.72rem;font-weight:700;cursor:pointer;position:relative}
+.tab .ic{display:flex;transition:transform .2s}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab.active{color:var(--accent)}
+.tab.active .ic{transform:translateY(-1px)}
+.tab.active::before{content:"";position:absolute;top:0;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+.badge{position:absolute;top:7px;left:calc(50% + 6px);background:var(--accent);color:var(--on-accent);font-size:.62rem;border-radius:999px;padding:1px 6px;min-width:18px;text-align:center}
+.badge:empty{display:none}
+.popup{position:fixed;z-index:50;width:min(330px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:0 18px 40px rgba(0,0,0,.25);padding:14px;opacity:0;transform:translateY(6px) scale(.97);pointer-events:none;transition:opacity .15s,transform .15s;top:-500px;left:0}
+.popup.show{opacity:1;transform:none;pointer-events:auto}
+.pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pop-word{font-weight:800;font-size:1.2rem;word-break:break-word}
+.pop-trans{margin:8px 0 12px;font-size:1.05rem;color:var(--muted);min-height:1.4em;line-height:1.4}
+.pop-trans b{color:var(--text)}
+.pop-ctx{font-size:.82rem;color:var(--muted);margin:-6px 0 12px;line-height:1.4}
+.pop-ctx b{color:var(--success-text)}
+.pop-sent{display:none;font-size:.93rem;line-height:1.5;background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-bottom:12px;max-height:26vh;overflow:auto}
+.pop-sent.show{display:block}
+.pop-sent .lbl{display:block;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.pop-btns{display:flex;gap:8px}
+.pop-btn{flex:1;min-height:44px;font-size:.85rem;padding:0 10px}
+.mini-btn{width:38px;height:38px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-size:1rem;cursor:pointer;display:grid;place-items:center;flex-shrink:0}
+.mini-btn:active{transform:scale(.94)}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px}
+.section-head h2{font-size:1.4rem;letter-spacing:-.01em}
+.count{font-size:.8rem;background:var(--accent-soft);color:var(--accent);padding:2px 10px;border-radius:999px;margin-left:4px;vertical-align:middle}
+.chip-btn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.85rem;cursor:pointer}
+.story-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.story-card h3{font-size:1.1rem}
+.muted{color:var(--muted)}
+.small{font-size:.82rem}
+.center{text-align:center}
+.story{margin-top:14px;padding:16px;border-radius:16px;background:var(--surface-2);line-height:1.8;font-size:1.02rem;animation:fade .3s}
+.story-head{display:flex;align-items:center;justify-content:space-between;font-weight:800;margin-bottom:8px}
+.story p+p{margin-top:10px}
+.story strong{color:var(--accent);background:var(--accent-soft);padding:0 4px;border-radius:6px}
+.story .w.saved{border-bottom:none}
+.input{width:100%;height:48px;border-radius:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:0 14px;font-size:1rem;margin-top:14px;outline:none}
+.input:focus{border-color:var(--accent)}
+.word-list{list-style:none;display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.word-item{display:flex;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:14px;box-shadow:var(--shadow);animation:fade .25s}
+.wi-main{flex:1;min-width:0}
+.wi-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wi-word{font-weight:800;font-size:1.1rem;word-break:break-word}
+.wi-trans{color:var(--accent);font-weight:600;margin-top:3px}
+.wi-ex{color:var(--muted);font-size:.9rem;font-style:italic;margin-top:6px;line-height:1.45}
+.wi-btns{display:flex;flex-direction:column;gap:6px}
+.chip{display:inline-block;font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.chip-ok{background:var(--success-soft);color:var(--success-text)}
+.fav-list{display:flex;flex-direction:column;gap:10px}
+.fav-item{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:10px;box-shadow:var(--shadow);cursor:pointer;animation:fade .25s}
+.fav-thumb{width:64px;height:64px;border-radius:14px;object-fit:contain;background:var(--surface-2);flex-shrink:0;display:grid;place-items:center;font-size:1.5rem}
+.fav-info{flex:1;min-width:0}
+.fav-title{font-weight:700}
+.fav-snip{color:var(--muted);font-size:.85rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
+.empty{text-align:center;padding:40px 20px}
+.empty-ic{font-size:2.8rem;margin-bottom:10px}
+.empty p+p{margin-top:6px}
+.progress{height:8px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+.progress-bar{height:100%;background:var(--accent);transition:width .4s ease}
+.progress-label{font-size:.82rem;color:var(--muted);margin-top:8px;text-align:center}
+.fc-wrap{perspective:1200px;height:min(50vh,380px);min-height:260px;margin:14px 0 18px}
+.fc-wrap.enter{animation:pop .35s ease}
+.fc{position:relative;width:100%;height:100%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1);cursor:pointer;outline:none}
+.fc.flipped{transform:rotateY(180deg)}
+.fc-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px 22px 40px;text-align:center;box-shadow:var(--shadow);border:1px solid var(--border);overflow:hidden}
+.fc-front{background:var(--surface)}
+.fc-back{background:var(--accent);color:var(--on-accent);transform:rotateY(180deg);border:none}
+.fc-word{font-size:clamp(1.6rem,8vw,2.3rem);font-weight:800;margin-top:10px;word-break:break-word;line-height:1.2}
+.fc-ex{margin-top:14px;font-size:.98rem;color:var(--muted);font-style:italic;line-height:1.5;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.fc-label{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;opacity:.85;font-weight:800}
+.fc-sub{margin-top:10px;opacity:.85;font-size:1rem}
+.fc-hint{position:absolute;bottom:14px;left:0;right:0;font-size:.75rem;color:var(--muted)}
+.fc-hint.light{color:var(--on-accent);opacity:.8}
+.fc-speak{position:absolute;top:14px;right:14px}
+.fc-actions{display:flex;gap:12px}
+.btn-again{flex:1;background:var(--warn-soft);color:var(--warn-text)}
+.btn-known{flex:1;background:var(--success-soft);color:var(--success-text)}
+.done-card{text-align:center;background:var(--surface);border-radius:var(--radius);padding:32px 20px;border:1px solid var(--border);box-shadow:var(--shadow);animation:pop .35s}
+.done-card .big{font-size:3.2rem}
+.done-card h3{font-size:1.3rem;margin:8px 0 6px}
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + 90px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;opacity:0;transition:.25s;z-index:60;pointer-events:none;max-width:90vw;text-align:center;font-size:.95rem}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.skel{background:linear-gradient(90deg,var(--surface-2) 25%,var(--border) 50%,var(--surface-2) 75%);background-size:200% 100%;animation:shimmer 1.2s infinite linear;border-radius:10px;height:14px;margin:10px 0}
+.skel-img{height:28vh;border-radius:0;margin:0}
+.spinner{display:inline-block;width:15px;height:15px;border:2px solid var(--accent-soft);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+.btn-primary .spinner{border-color:rgba(128,128,128,.35);border-top-color:var(--on-accent);margin-right:0}
+.enter-left{animation:inL .35s ease}
+.enter-right{animation:inR .35s ease}
+.fact-tools{display:flex;gap:10px;margin-top:16px}
+.fact-tools .btn{flex:1;min-height:50px;font-size:.92rem;padding:0 12px}
+.btn.playing{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.reading{background:var(--accent-soft);border-radius:4px;box-shadow:0 0 0 2px var(--accent-soft)}
+.quiz-toggle{margin-top:10px}
+.quiz{margin-top:12px;padding:16px;border-radius:18px;border:1px solid var(--border);background:var(--surface-2);animation:fade .25s}
+.quiz-kicker{font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.quiz-q{font-weight:800;font-size:1.05rem;margin:6px 0 10px;line-height:1.35}
+.quiz-sent{font-size:1rem;line-height:1.6;background:var(--surface);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.gap{display:inline-block;min-width:64px;border-bottom:2px dashed var(--accent);color:var(--accent);font-weight:800;text-align:center;padding:0 4px;margin:0 2px}
+.gap.ok{border-bottom-style:solid;border-color:var(--success);color:var(--success-text)}
+.gap.bad{border-bottom-style:solid;border-color:var(--success);color:var(--success-text)}
+.quiz-opts{display:flex;flex-direction:column;gap:8px}
+.opt{min-height:52px;border-radius:14px;border:2px solid var(--border);background:var(--surface);color:var(--text);font-weight:700;font-size:1rem;text-align:left;padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:12px;transition:background .2s,border-color .2s,opacity .2s,transform .1s;font-family:inherit}
+.opt .key{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);font-size:.8rem;flex-shrink:0;transition:background .2s,color .2s}
+.opt:not(:disabled):active{transform:scale(.98)}
+.opt:not(:disabled):hover{border-color:var(--accent)}
+.opt:disabled{cursor:default}
+.opt.correct{background:var(--success-soft);border-color:var(--success);color:var(--success-text)}
+.opt.correct .key{background:var(--success);color:var(--surface)}
+.opt.wrong{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}
+.opt.wrong .key{background:var(--danger);color:var(--surface)}
+.opt.dim{opacity:.5}
+.quiz-fb{font-weight:700;margin-top:12px;line-height:1.4}
+.quiz-fb:empty{display:none}
+.quiz-fb.ok{color:var(--success-text)}
+.quiz-fb.bad{color:var(--danger)}
+.quiz-nav{display:flex;justify-content:flex-end;margin-top:12px}
+.quiz-nav .btn{min-height:44px;font-size:.9rem}
+.hdr-btns{display:flex;gap:8px}
+.sheet-bg{position:fixed;inset:0;z-index:80;background:rgba(25,16,10,.55);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .2s}
+.sheet-bg[hidden]{display:none}
+.sheet{width:100%;max-width:640px;max-height:88vh;overflow-y:auto;background:var(--surface);border-radius:24px 24px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:slideUp .28s ease}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.sheet-head h2{font-size:1.3rem}
+.set-sec{padding:14px 0;border-top:1px solid var(--border)}
+.set-sec:first-of-type{border-top:none}
+.set-sec h3{font-size:1rem;margin-bottom:10px}
+.set-lbl{display:flex;justify-content:space-between;font-size:.85rem;font-weight:700;color:var(--muted);margin:10px 0 6px}
+.sel{margin-top:0;appearance:auto}
+input[type=range]{width:100%;accent-color:var(--accent);height:32px}
+.row2{display:flex;gap:10px;margin-top:12px}
+.row2 .btn{flex:1}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:10px 6px;text-align:center;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:1.25rem;line-height:1.2}
+.stat span{display:block;font-size:.68rem;color:var(--muted);font-weight:700;margin-top:2px;line-height:1.2}
+.week{display:flex;justify-content:space-between;gap:4px;margin:-4px 0 14px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:16px}
+.wk{flex:1;text-align:center;font-size:.66rem;color:var(--muted);font-weight:700}
+.wk i{display:block;width:22px;height:22px;margin:0 auto 4px;border-radius:50%;background:var(--surface-2)}
+.wk.on i{background:var(--accent)}
+.wk.today{color:var(--accent)}
+.chip-lvl{background:var(--warn-soft);color:var(--warn-text)}
+@keyframes slideUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes inL{from{opacity:0;transform:translateX(50px)}to{opacity:1;transform:none}}
+@keyframes inR{from{opacity:0;transform:translateX(-50px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@keyframes bump{50%{transform:scale(1.25)}}
+@keyframes shimmer{to{background-position:-200% 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.seg{display:flex;gap:6px;margin:0 0 6px}
+.seg button{flex:1;border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:12px;padding:9px 4px;font-weight:700;font-size:.78rem;cursor:pointer}
+.seg button.on{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.fc-wrap{touch-action:pan-y;position:relative}
+.sw-tag{position:absolute;top:16px;z-index:5;padding:6px 14px;border-radius:12px;font-weight:800;opacity:0;pointer-events:none;border:2px solid}
+.sw-known{left:16px;color:var(--success-text);border-color:var(--success-text);background:var(--success-soft);transform:rotate(-8deg)}
+.sw-again{right:16px;color:var(--warn-text);border-color:var(--warn-text);background:var(--warn-soft);transform:rotate(8deg)}
+.fc-label.dim{color:var(--muted);margin-top:4px}
+.fc-ex.light{color:var(--on-accent)}
+.mini-btn.on{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+/* ===== BOOK READER (Lesethemen wirken nur innerhalb von #view-book) ===== */
+#view-book{background:var(--bg);color:var(--text)}
+#view-book[data-tone="latte"]{--bg:#E9E1D9;--surface:#F3EDE6;--surface-2:#E9DFD5;--text:#372E29;--muted:#655850;--border:#D9CDC1;--accent:#7A4E3A;--on-accent:#FFF8F2;--accent-soft:rgba(122,78,58,.13);--ctx:rgba(122,78,58,.10);--hl:rgba(196,138,52,.30);color-scheme:light}
+#view-book[data-tone="espresso"]{--bg:#1A1513;--surface:#241D1A;--surface-2:#2E2521;--text:#CFC0B2;--muted:#9F9084;--border:#3A302A;--accent:#D8A47F;--on-accent:#1F1613;--accent-soft:rgba(216,164,127,.16);--ctx:rgba(216,164,127,.11);--hl:rgba(216,164,127,.27);color-scheme:dark}
+#view-book[data-tone="sepia"]{--bg:#EADFC8;--surface:#F4EBD6;--surface-2:#E8DBC0;--text:#43352A;--muted:#685643;--border:#D6C6A8;--accent:#8A4B2A;--on-accent:#FFF8EC;--accent-soft:rgba(138,75,42,.13);--ctx:rgba(138,75,42,.10);--hl:rgba(196,128,40,.30);color-scheme:light}
+#view-book.reader{padding:0;overflow:hidden}
+.app.reader-on header{display:none}
+.bk-reader{position:absolute;inset:0}
+.bk-scroll{position:absolute;inset:0;overflow-y:auto;touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch;padding:calc(62px + env(safe-area-inset-top)) 10px 136px}
+.bk-top,.bk-bot{position:absolute;left:0;right:0;z-index:6;background:var(--bg);transition:transform .22s ease,opacity .22s,visibility .22s}
+.bk-top{top:0;display:flex;align-items:center;gap:2px;padding:calc(6px + env(safe-area-inset-top)) 6px 6px}
+.bk-bot{bottom:0;padding:4px 10px 8px;border-top:1px solid var(--border)}
+.bk-reader.chrome-off .bk-top{transform:translateY(-100%);opacity:0;visibility:hidden}
+.bk-reader.chrome-off .bk-bot{transform:translateY(100%);opacity:0;visibility:hidden}
+.bk-btn{min-width:44px;height:44px;padding:0 8px;border:none;border-radius:12px;background:none;color:var(--text);font-family:inherit;font-size:1rem;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;flex-shrink:0}
+.bk-btn.on{background:var(--accent-soft);color:var(--accent)}
+.bk-btn:disabled{opacity:.35;cursor:default}
+.bk-name{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.95rem;padding:0 4px}
+.bk-row{display:flex;align-items:center;gap:6px}
+.bk-row input[type=range]{flex:1;min-width:0}
+.bk-info{font-size:.78rem;color:var(--muted);text-align:center;flex:1;white-space:nowrap}
+.bk-act{font-size:.82rem}
+.bk-page{background:var(--surface);border-radius:var(--radius);padding:22px var(--pad,20px);margin:0 auto;max-width:var(--maxw,36em);min-height:100%;font-family:var(--font);line-height:var(--lh,1.75);text-align:var(--align,left)}
+.bk-page .w{padding:0}
+.bk-page .bk-p{margin:0 0 .9em}
+.bk-page[data-align="justify"] .bk-p{-webkit-hyphens:auto;hyphens:auto}
+.bk-h{font-size:1.25em;line-height:1.3;margin:.4em 0 .9em;text-align:left}
+.bk-h::after{content:"";display:block;width:42px;height:3px;border-radius:2px;background:var(--accent);margin-top:8px}
+.bk-s{font-size:.82em;color:var(--muted);line-height:1.5;margin:.2em 0 1em}
+.bk-img{display:block;max-width:100%;height:auto;border-radius:10px;margin:.4em auto 1em}
+#view-book .sent.hl{background:var(--hl);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#view-book .sent.reading,#view-book .sent.flash{background:var(--accent-soft);box-shadow:0 0 0 3px var(--accent-soft)}
+.bk-marking .w,.bk-marking .sent{cursor:crosshair}
+.bk-banner{text-align:center;font-size:.8rem;color:var(--accent);padding:2px 0 4px}
+.bk-nav{display:flex;gap:10px;max-width:var(--maxw,36em);margin:12px auto 0}
+.bk-nav .btn{flex:1;min-height:48px;font-size:.92rem}
+.bk-panel-bg{position:absolute;inset:0;z-index:10;background:rgba(25,16,10,.5);display:flex;flex-direction:column;justify-content:flex-end}
+.bk-panel-bg[hidden]{display:none}
+.bk-panel{background:var(--surface);color:var(--text);border-radius:20px 20px 0 0;max-height:88%;display:flex;flex-direction:column;animation:slideUp .25s ease}
+.bk-panel.tall{height:88%}
+.bk-phead{display:flex;align-items:center;gap:6px;padding:10px 10px 6px}
+.bk-phead .seg{flex:1;margin:0;min-width:0}
+.bk-phead h2{flex:1;font-size:1.15rem;padding-left:8px}
+.bk-pbody{overflow-y:auto;padding:4px 16px 20px;flex:1;-webkit-overflow-scrolling:touch}
+#view-book .seg button{background:var(--surface);min-height:40px;padding:6px 2px;font-size:.76rem}
+#view-book .seg button.on{background:var(--accent-soft);color:var(--accent)}
+.bk-item{display:flex;align-items:flex-start;gap:8px;border-bottom:1px solid var(--border);padding:6px 0}
+.bk-go{flex:1;min-width:0;text-align:left;background:none;border:none;color:var(--text);font:inherit;font-size:.95rem;line-height:1.4;padding:6px 0;cursor:pointer;min-height:44px}
+.bk-go small{display:block;color:var(--muted);font-size:.78rem}
+.bk-go mark{background:var(--hl);color:inherit;border-radius:3px}
+.bk-note{width:100%;margin:2px 0 6px;height:40px;font-size:1rem}
+.bk-check{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-weight:700;font-size:.9rem}
+.bk-check input{width:22px;height:22px;accent-color:var(--accent)}
+.bk-home{text-align:center;padding:28px 12px}
+.bk-home .btn{width:100%;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><img class="logo" src="icon-192.png?v=3" alt=""><span>FactLingo</span></div>
+    <div class="hdr-btns"><button class="icon-btn" id="fontBtn" aria-label="Choose font" style="font-weight:700;font-size:1rem">Aa</button><button class="icon-btn" id="settingsBtn" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg></button><button class="icon-btn" id="themeBtn" aria-label="Toggle light/dark mode"></button></div>
+  </header>
+
+  <main>
+    <!-- FACTS -->
+    <section class="view active" id="view-facts">
+      <div class="cat-bar" id="catBar" role="tablist" aria-label="Categories"></div>
+      <div class="fact-scroll" id="factScroll">
+        <article class="fact-card" id="factCard"></article>
+        <p class="hint">👆 Tap any word to translate it · 👈 Swipe for the next fact</p>
+      </div>
+      <div class="fact-actions">
+        <button class="btn btn-ghost btn-square" id="prevBtn" aria-label="Previous fact" disabled>←</button>
+        <button class="btn btn-ghost btn-square heart" id="favBtn" aria-label="Favorite">♡</button>
+        <button class="btn btn-primary" id="nextBtn">Next fact →</button>
+      </div>
+    </section>
+
+    <!-- MY WORDS -->
+    <section class="view" id="view-words">
+      <div class="section-head"><h2>My words <span class="count" id="wordCount">0</span></h2></div>
+      <div class="story-card">
+        <h3>✨ Practice text</h3>
+        <p class="muted small" style="margin-top:4px">Creates a short English story that uses all of your saved words.</p>
+        <button class="btn btn-primary full" id="storyBtn">Create practice text</button>
+        <div id="storyOut"></div>
+      </div>
+      <input class="input" id="wordSearch" type="search" placeholder="🔍 Search words…" autocomplete="off">
+      <ul class="word-list" id="wordList"></ul>
+    </section>
+
+    <!-- LEARN -->
+    <section class="view" id="view-learn">
+      <div class="section-head"><h2>Learn vocabulary</h2><button class="chip-btn" id="shuffleBtn">🔀 Practice all</button></div>
+      <div class="stats" id="statsBar"></div>
+      <div class="week" id="weekBar"></div>
+      <div class="seg" id="dirSeg"><button data-d="en-de">EN → DE</button><button data-d="de-en">DE → EN</button><button data-d="mix">🔀 Mixed</button></div>
+      <div id="learnArea"></div>
+    </section>
+
+    <!-- BOOK -->
+    <section class="view" id="view-book"><div id="bookArea"></div><input type="file" id="bookFile" accept="application/pdf,.pdf" hidden></section>
+
+    <!-- FAVORITES -->
+    <section class="view" id="view-favs">
+      <div class="section-head"><h2>Favorites <span class="count" id="favCount">0</span></h2></div>
+      <div class="fav-list" id="favList"></div>
+    </section>
+  </main>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="facts"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10c1 1 1 2 1 2h6s0-1 1-2a6 6 0 0 0-4-10"/></svg></span>Facts</button>
+    <button class="tab" data-tab="words"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4v16H5zM10 4h4v16h-4zM15 5l4-1 2 15-4 1z"/></svg></span>My words<span class="badge" id="badgeWords"></span></button>
+    <button class="tab" data-tab="learn"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l10 5-10 5L2 9zM6 12v5c3 3 9 3 12 0v-5"/></svg></span>Learn</button>
+    <button class="tab" data-tab="book"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-6-2-9-1v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/></svg></span>Book</button>
+    <button class="tab" data-tab="favs"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-5-8-11a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 6-8 11-8 11"/></svg></span>Favorites<span class="badge" id="badgeFavs"></span></button>
+  </nav>
+</div>
+
+<div class="popup" id="popup" role="dialog" aria-live="polite">
+  <div class="pop-head"><span class="pop-word" id="popWord"></span><button class="mini-btn" id="popSpeak" aria-label="Pronunciation">🔊</button></div>
+  <div class="pop-trans" id="popTrans"></div>
+  <div class="pop-ctx" id="popCtx"></div>
+  <div class="pop-sent" id="popSent"></div>
+  <div class="pop-btns"><button class="btn btn-soft pop-btn" id="popSentBtn">🇩🇪 Translate sentence</button><button class="btn btn-primary pop-btn" id="popSave">＋ Save word</button></div>
+</div>
+<div class="sheet-bg" id="sheetBg" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head"><h2 id="sheetTitle">⚙️ Settings</h2><button class="mini-btn" id="sheetClose" aria-label="Close">✕</button></div>
+    <section class="set-sec">
+      <h3>🔤 Font</h3>
+      <div class="seg" id="fontSeg"><button data-font="serif">Serif</button><button data-font="sans">Sans</button><button data-font="mono">Mono</button></div>
+      <p class="muted small">Used everywhere: Facts, Book and all other tabs.</p>
+    </section>
+    <section class="set-sec">
+      <h3>🔊 Voice</h3>
+      <label class="set-lbl" for="voiceSel">Speaker</label>
+      <select id="voiceSel" class="input sel"></select>
+      <label class="set-lbl" for="rateRange">Speed <span id="rateVal"></span></label>
+      <input type="range" id="rateRange" min="0.6" max="1.3" step="0.05">
+      <button class="btn btn-soft full" id="voiceTest">▶ Test voice</button>
+      <p class="muted small" id="voiceNote" style="margin-top:10px"></p>
+    </section>
+    <section class="set-sec">
+      <h3>💾 Backup</h3>
+      <p class="muted small">Your words, favorites and progress are stored only in this browser. Export a backup file to keep them safe or to move them to another device.</p>
+      <div class="row2"><button class="btn btn-primary" id="exportBtn">⬇ Export</button><button class="btn btn-ghost" id="importBtn">⬆ Import</button></div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </section>
+    <section class="set-sec">
+      <h3>📶 Offline</h3>
+      <p class="muted small" id="offlineInfo"></p>
+      <button class="btn btn-ghost full" id="clearCache">Clear offline cache</button>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+
+const LS = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+let words = LS.get('factlingo_words', []);
+let favs  = LS.get('factlingo_favs', []);
+const saveWords = () => LS.set('factlingo_words', words);
+const saveFavs  = () => LS.set('factlingo_favs', favs);
+
+let settings = Object.assign({ voiceURI: '', rate: 0.95 }, LS.get('factlingo_settings', {}));
+const saveSettings = () => LS.set('factlingo_settings', settings);
+const dayKey = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const endOfToday = () => startOfToday() + 86400000 - 1;
+let stats = LS.get('factlingo_stats', null);
+if(!stats || typeof stats.days !== 'object') stats = { days: {} };
+const saveStats = () => LS.set('factlingo_stats', stats);
+function bump(field, n = 1){
+  const k = dayKey();
+  const d = stats.days[k] || (stats.days[k] = { facts: 0, quizRight: 0, quizTotal: 0, cards: 0, saved: 0 });
+  d[field] = (d[field] || 0) + n;
+  saveStats();
+}
+const activeDay = k => { const x = stats.days[k]; return !!x && !!(x.facts || x.quizTotal || x.cards || x.saved); };
+function streak(){
+  let n = 0; const d = new Date();
+  if(!activeDay(dayKey(d))) d.setDate(d.getDate() - 1);
+  while(activeDay(dayKey(d))){ n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+const SRS_DAYS = [0, 1, 2, 4, 8, 16, 32];
+function ensureSrs(w){
+  if(typeof w.box !== 'number' || w.box < 0 || w.box > 6) w.box = 0;
+  if(typeof w.due !== 'number') w.due = 0;
+  return w;
+}
+words.forEach(ensureSrs);
+const isDue = w => (w.due || 0) <= endOfToday();
+const mastered = w => (w.box || 0) >= 4;
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const decoder = document.createElement('textarea');
+function decode(s){ decoder.innerHTML = s; return decoder.value; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+let toastTimer;
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function speak(text){ if(text) speakText(text); }
+const posDe = p => p ? p.charAt(0).toUpperCase() + p.slice(1) : p;
+
+let theme = LS.get('factlingo_theme', null) || (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  $('#themeBtn').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (t === 'dark' ? 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19' : 'M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z') + '"/></svg>';
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'dark' ? '#1A1513' : '#E9E1D9');
+}
+applyTheme(theme);
+$('#themeBtn').addEventListener('click', () => { theme = theme === 'dark' ? 'light' : 'dark'; applyTheme(theme); LS.set('factlingo_theme', theme); });
+
+const tCache = new Map();
+const mmCache = new Map();
+async function fetchMM(q){
+  if(mmCache.has(q)) return mmCache.get(q);
+  const url = 'https://api.mymemory.translated.net/get?q=' + encodeURIComponent(q) + '&langpair=en|de';
+  let res;
+  try{ res = await fetch(url); }catch(e){ throw new Error('Could not reach the translation service'); }
+  if(!res.ok) throw new Error('Translation service unavailable (' + res.status + ')');
+  const data = await res.json();
+  const t = data && data.responseData ? data.responseData.translatedText : '';
+  if(t && /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t)) throw new Error('Daily limit of the translation API reached – please try again later');
+  mmCache.set(q, data);
+  return data;
+}
+async function translate(q){
+  q = q.trim();
+  const key = q.toLowerCase();
+  if(tCache.has(key)) return tCache.get(key);
+  const data = await fetchMM(q);
+  let t = data && data.responseData ? data.responseData.translatedText : '';
+  const status = Number(data && data.responseStatus);
+  if(t && /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t)) throw new Error('Daily limit of the translation API reached – please try again later');
+  if(!t || (status && status !== 200)) throw new Error('Translation failed');
+  t = decode(t).trim();
+  const single = !/\s/.test(key);
+  if(single && t.toLowerCase() === key && Array.isArray(data.matches)){
+    const m = data.matches.find(m => m.translation && m.translation.trim().toLowerCase() !== key);
+    if(m) t = decode(m.translation).trim();
+  }
+  if(single) t = t.replace(/[.!?;:,]+$/, '');
+  tCache.set(key, t); persistCaches();
+  return t;
+}
+const ABBR = /(?:\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|Mt|Ft|vs|etc|e\.g|i\.e|c|ca|approx|No|Nos|Vol|Fig|Gen|Col|Lt|Sgt|Capt|Gov|Sen|Rep|Rev|Inc|Ltd|Co|Corp|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)|\b[A-Z])$/;
+function splitSentences(text){
+  text = String(text || '');
+  const out = []; let start = 0, m;
+  const re = /[.!?]+["'”’)\]]*\s+/g;
+  while((m = re.exec(text))){
+    const end = m.index + m[0].length;
+    if(!/[A-Z0-9"“‘'(]/.test(text.charAt(end))) continue;
+    if(text.charAt(m.index) === '.' && ABBR.test(text.slice(start, m.index))) continue;
+    out.push(text.slice(start, end)); start = end;
+  }
+  if(start < text.length) out.push(text.slice(start));
+  return out.length ? out : [text];
+}
+function chunkText(text, max = 450){
+  const sents = splitSentences(text);
+  const out = []; let cur = '';
+  for(const s of sents){
+    if(s.length > max){
+      if(cur.trim()){ out.push(cur.trim()); cur = ''; }
+      let part = '';
+      for(const w of s.split(/\s+/)){
+        if((part + ' ' + w).length > max){ if(part.trim()) out.push(part.trim()); part = ''; }
+        part += ' ' + w;
+      }
+      cur = part;
+      continue;
+    }
+    if((cur + s).length > max && cur.trim()){ out.push(cur.trim()); cur = ''; }
+    cur += s;
+  }
+  if(cur.trim()) out.push(cur.trim());
+  return out;
+}
+async function translateLong(text){
+  const parts = chunkText(text);
+  const out = [];
+  for(const p of parts) out.push(await translate(p));
+  return out.join(' ');
+}
+
+const candCache = new Map(), ctxCache = new Map();
+try{ Object.entries(LS.get('factlingo_tcache', {})).forEach(([k, v]) => tCache.set(k, v)); }catch(e){}
+try{ Object.entries(LS.get('factlingo_cands', {})).forEach(([k, v]) => { if(Array.isArray(v)) candCache.set(k, v); }); }catch(e){}
+let cacheTimer = null;
+function persistCaches(){
+  clearTimeout(cacheTimer);
+  cacheTimer = setTimeout(() => {
+    const trim = (map, maxChars) => { const out = []; let n = 0; for(const [k, v] of [...map].reverse()){ n += k.length + JSON.stringify(v).length; if(n > maxChars) break; out.push([k, v]); } return Object.fromEntries(out.reverse()); };
+    LS.set('factlingo_tcache', trim(tCache, 600000));
+    LS.set('factlingo_cands', trim(candCache, 150000));
+  }, 800);
+}
+function cleanCand(t){ return decode(String(t || '')).trim().replace(/^["'„“”‚‘’]+|["'„“”‚‘’.!?;:,]+$/g, '').trim(); }
+async function wordCandidates(word){
+  if(candCache.has(word)) return candCache.get(word);
+  const data = await fetchMM(word);
+  const list = [];
+  const add = t => {
+    t = cleanCand(t);
+    if(!t || t.length > 40 || /MYMEMORY/i.test(t)) return;
+    if(!list.some(x => x.toLowerCase() === t.toLowerCase())) list.push(t);
+  };
+  add(data && data.responseData && data.responseData.translatedText);
+  (data && Array.isArray(data.matches) ? data.matches.slice() : [])
+    .filter(m => m.segment && m.segment.trim().toLowerCase().replace(/[.!?]$/, '') === word.toLowerCase())
+    .sort((a, b) => (Number(b.match) || 0) - (Number(a.match) || 0))
+    .forEach(m => add(m.translation));
+  if(list.length > 1 && list[0].toLowerCase() === word.toLowerCase()) list.push(list.shift());
+  candCache.set(word, list); persistCaches();
+  return list;
+}
+const normDe = s => s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
+function findInSentence(cand, de){
+  let c = normDe(cand).replace(/^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|zu|sich) /, '').trim();
+  if(!c) return null;
+  const toks = de.match(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g) || [];
+  if(c.includes(' ')){
+    return normDe(de).includes(c) ? cand : null;
+  }
+  for(const t of toks){ if(normDe(t) === c) return t; }
+  if(c.length < 4) return null;
+  const stem = c.length > 6 ? c.slice(0, c.length - 3) : c.slice(0, c.length - 1);
+  for(const t of toks){ const n = normDe(t); if(n.length >= 4 && n.startsWith(stem)) return t; }
+  for(const t of toks){ const n = normDe(t); if(c.length >= 6 && n.length >= 8 && n.endsWith(c)) return t; }
+  return null;
+}
+async function contextTranslate(word, sentence){
+  const key = word + '||' + sentence;
+  if(ctxCache.has(key)) return ctxCache.get(key);
+  const [cands, sentDe] = await Promise.all([
+    wordCandidates(word).catch(() => []),
+    sentence ? translateLong(sentence).catch(() => null) : Promise.resolve(null)
+  ]);
+  const res = { translation: cands[0] || null, inSentence: null, matched: false, others: [], sentenceDe: sentDe };
+  if(sentDe){
+    for(const c of cands){
+      const hit = findInSentence(c, sentDe);
+      if(hit){ res.translation = c; res.inSentence = hit; res.matched = true; break; }
+    }
+  }
+  if(!res.translation) res.translation = await translate(word);
+  res.others = cands.filter(c => c !== res.translation).slice(0, 3);
+  ctxCache.set(key, res);
+  return res;
+}
+function fullSentence(text, word){
+  if(!text) return '';
+  const sents = splitSentences(text);
+  const re = new RegExp('(^|[^A-Za-zÀ-ÿ])' + reEsc(word) + '(?![A-Za-zÀ-ÿ])', 'i');
+  const s = sents.find(x => re.test(x));
+  return (s || text).trim();
+}
+
+async function lookupDict(word){
+  try{
+    const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word));
+    if(!r.ok) return null;
+    const j = await r.json();
+    if(!Array.isArray(j)) return null;
+    let pos = null, example = null, definition = null;
+    for(const entry of j){
+      for(const m of (entry.meanings || [])){
+        if(!pos && m.partOfSpeech) pos = m.partOfSpeech;
+        for(const d of (m.definitions || [])){
+          if(!definition && d.definition) definition = d.definition;
+          if(!example && d.example) example = d.example;
+        }
+      }
+    }
+    return { pos, example, definition };
+  }catch(e){ return null; }
+}
+function guessPos(w){
+  if(/\s/.test(w)) return null;
+  if(/ly$/.test(w) && w.length > 4) return 'adverb';
+  if(/(ous|ful|ive|able|ible|ical|less|ish)$/.test(w) && w.length > 5) return 'adjective';
+  if(/ing$/.test(w) && w.length > 5) return 'verb';
+  if(/ed$/.test(w) && w.length > 4) return 'verb';
+  if(/(tion|sion|ment|ness|ity|ism|ship|ance|ence|ist|ure|age)$/.test(w) && w.length > 4) return 'noun';
+  return null;
+}
+
+const WORD_RE = /[A-Za-zÀ-ÖØ-öø-ÿ]+(?:['’-][A-Za-zÀ-ÖØ-öø-ÿ]+)*/g;
+function normWord(m){ return m.replace(/’/g, "'").replace(/'s$/i, '').toLowerCase(); }
+function savedSet(){ return new Set(words.map(w => w.word)); }
+function wrapWords(text){
+  const set = savedSet();
+  let out = '', last = 0;
+  text.replace(WORD_RE, (m, idx) => {
+    out += esc(text.slice(last, idx));
+    const key = normWord(m);
+    out += '<span class="w' + (set.has(key) ? ' saved' : '') + '" data-w="' + esc(key) + '">' + esc(m) + '</span>';
+    last = idx + m.length;
+    return m;
+  });
+  out += esc(text.slice(last));
+  return out;
+}
+function wrapSentences(text){
+  const sents = splitSentences(text);
+  return sents.map(x => '<span class="sent">' + wrapWords(x) + '</span>').join('');
+}
+function markSavedSpans(){
+  const set = savedSet();
+  $$('.fact-card .w, #bookPage .w').forEach(s => s.classList.toggle('saved', set.has(s.dataset.w)));
+}
+function findSentence(text, word){
+  if(!text) return '';
+  const sents = splitSentences(text);
+  const re = new RegExp('(^|[^A-Za-zÀ-ÿ])' + reEsc(word) + '(?![A-Za-zÀ-ÿ])', 'i');
+  let s = sents.find(x => re.test(x));
+  if(!s) return '';
+  s = s.trim();
+  if(s.length > 170){
+    const i = s.search(re);
+    const start = Math.max(0, i - 70);
+    s = (start > 0 ? '… ' : '') + s.slice(start, start + 160).trim() + ' …';
+  }
+  return s;
+}
+
+const BORING = /\b(is|was) an? (village|hamlet|commune|municipality|town|township|census-designated place|unincorporated community|railway station|parish|locality|neighbourhood|neighborhood|suburb|rural locality|settlement|district)\b|\b(species|genus) of (moth|beetle|snail|sea snail|fly|spider|flowering plant|plant|fungus|wasp|bee|lichen|bacteria|bacterium|moss|ant)\b|\bfootballer\b|\bcricketer\b|\bwas a member of the\b/i;
+function shortenExtract(t){
+  const paras = String(t || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+  let out = '';
+  for(const p of paras){ out += (out ? ' ' : '') + p; if(out.length >= 750) break; }
+  if(out.length > 1700){
+    const cut = out.slice(0, 1700);
+    const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+    out = end > 600 ? cut.slice(0, end + 1) : cut + '…';
+  }
+  return out;
+}
+const CATS = [
+  { id:'science', label:'Science & Nature', icon:'🔬', re:/\b(species|genus|genera|animals?|birds?|mammals?|reptiles?|amphibians?|fish|insects?|beetles?|moths?|butterflies|spiders?|plants?|trees?|flora|fauna|fungi|biology|chemistry|chemical compounds?|physics|astronomy|astronomical|planets?|stars|galax\w*|asteroids?|minerals?|geology|volcano\w*|ecology|medicine|medical|diseases?|anatomy|mathematics|mathematical|scientific|taxa|botany|zoology|climate|weather|chemical elements?|proteins?|genes?)\b/i },
+  { id:'history', label:'History', icon:'🏛️', re:/\b(history|historical|historic|centur(y|ies)|ancient|medieval|wars?|battles?|empires?|dynast\w*|kingdoms?|archaeolog\w*|military|revolutions?|conflicts?|monarchs?|sieges?|treaties|treaty|\d{3,4}s? establishments)\b/i },
+  { id:'places', label:'Places', icon:'🌍', re:/\b(populated places|cities|towns|villages|countries|rivers|lakes|mountains|islands|geography|buildings and structures|landmarks|tourist attractions|parks|regions|provinces|municipalities|neighbourhoods|neighborhoods|counties|districts|railway stations|bridges|castles|cathedrals|lighthouses|deserts|valleys|beaches)\b/i },
+  { id:'people', label:'People', icon:'👤', re:/\b(\d{3,4} births|\d{3,4} deaths|living people|people from|alumni|politicians|scientists|writers|poets|actors|actresses|singers|musicians|painters|businesspeople|nobility|explorers|inventors|philosophers)\b/i },
+  { id:'culture', label:'Arts & Culture', icon:'🎭', re:/\b(films?|albums?|songs?|singles|novels?|books?|television|tv series|episodes|music|musical|bands|paintings?|sculptures?|artworks?|artists|video games?|plays|operas?|poems?|comics|literature|museums?|festivals?|languages?|cuisine|dishes|foods?|mythology|folklore|fiction)\b/i },
+  { id:'sports', label:'Sports', icon:'⚽', re:/\b(sports?|football|soccer|cricket|baseball|basketball|tennis|golf|rugby|hockey|olympic|olympics|athletes?|athletics|leagues?|championships?|tournaments?|racing|cyclists|boxers|stadiums?|footballers|sportspeople|competitions?|matches)\b/i },
+  { id:'tech', label:'Technology', icon:'⚙️', re:/\b(technology|software|computing|computers?|internet|engineering|inventions?|vehicles?|automobiles?|cars|aircraft|airlines?|ships?|locomotives?|railways?|electronics|spacecraft|space program\w*|weapons?|programming|telecommunications|robots?|machines?|rockets?|satellites?)\b/i },
+  { id:'society', label:'Society', icon:'🏙️', re:/\b(politics|political|parties|elections?|religion|religious|churches|law|legal|courts?|organi[sz]ations?|companies|businesses|economy|economics|education|schools|universities|colleges|government|newspapers|media|societies|charities|trade unions?|institutions?)\b/i }
+];
+const CAT_BY_ID = Object.fromEntries(CATS.map(c => [c.id, c]));
+const GENERAL = { id:'general', label:'Did you know?', icon:'💡' };
+const catInfo = id => CAT_BY_ID[id] || GENERAL;
+function categorize(cats, extract, description){
+  const catText = (cats || []).join(' | ');
+  const first = ((extract || '').match(/^[^.!?]+[.!?]?/) || [''])[0];
+  let best = null, bs = 0;
+  for(const c of CATS){
+    const g = new RegExp(c.re.source, 'gi');
+    let sc = (catText.match(g) || []).length * 2;
+    if(description && c.re.test(description)) sc += 3;
+    if(c.re.test(first)) sc += 1;
+    if(sc > bs){ bs = sc; best = c.id; }
+  }
+  return best || 'general';
+}
+function goodSize(w, h){
+  if(!w || !h) return true;
+  if(w < 200 || h < 150) return false;
+  const r = w / h;
+  return r <= 3.2 && r >= 0.33;
+}
+async function fetchBatchAction(){
+  const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*' +
+    '&generator=random&grnnamespace=0&grnlimit=12' +
+    '&prop=extracts%7Cpageimages%7Cinfo%7Ccategories%7Cdescription&inprop=url&exintro=1&explaintext=1&exlimit=max' +
+    '&piprop=thumbnail%7Coriginal&pithumbsize=900&clshow=!hidden&cllimit=max';
+  const r = await fetch(url);
+  if(!r.ok) throw new Error('Wikipedia responded with status ' + r.status);
+  const j = await r.json();
+  const pages = (j && j.query && j.query.pages) || [];
+  return pages.map(p => ({
+    title: p.title,
+    extract: shortenExtract(p.extract),
+    description: p.description || '',
+    categories: (p.categories || []).map(c => String(c.title || '').replace(/^Category:/, '')),
+    thumbnail: p.thumbnail && p.thumbnail.source ? { source: p.thumbnail.source, width: p.thumbnail.width, height: p.thumbnail.height } : null,
+    originalimage: p.original && p.original.source ? { source: p.original.source, width: p.original.width, height: p.original.height } : null,
+    type: /may refer to/i.test(p.extract || '') ? 'disambiguation' : 'standard',
+    content_urls: { mobile: { page: p.fullurl || ('https://en.wikipedia.org/wiki/' + encodeURIComponent(p.title)) } }
+  }));
+}
+async function fetchRandom(){
+  const r = await fetch('https://en.wikipedia.org/api/rest_v1/page/random/summary');
+  if(!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+const OFFLINE_CAT = { 'Octopus':'science', 'Honey':'science', 'Venus':'science', 'Bananas':'science', 'Eiffel Tower':'places', 'Sea otter':'science', 'Lightning':'science', 'Tardigrade':'science', 'Great Wall of China':'places', 'Hummingbird':'science', 'Oxford University':'history', 'Cleopatra':'history' };
+const OFFLINE_FACTS = [
+  { title:'Octopus', extract:'An octopus has three hearts and blue blood. Two of the hearts pump blood through the gills, while the third pumps it through the rest of the body. Its blood contains a copper-rich protein called hemocyanin, which carries oxygen well in cold water with little oxygen.' },
+  { title:'Honey', extract:'Honey almost never spoils. Archaeologists have found pots of honey in ancient Egyptian tombs that are thousands of years old and still perfectly edible. Its low water content and natural acidity make it very difficult for bacteria to survive.' },
+  { title:'Venus', extract:'A day on Venus is longer than its year. The planet takes about 243 Earth days to spin once on its axis, but only about 225 Earth days to travel around the Sun. Venus also rotates in the opposite direction to most planets.' },
+  { title:'Bananas', extract:'Bananas are slightly radioactive because they contain potassium, including a small amount of the isotope potassium-40. The amount is harmless, but it led to the informal unit known as the "banana equivalent dose".' },
+  { title:'Eiffel Tower', extract:'The Eiffel Tower can be about 15 centimetres taller in summer than in winter. When the iron structure heats up in the sun, the metal expands, and when it cools down again, it contracts.' },
+  { title:'Sea otter', extract:'Sea otters often hold hands while they sleep so that they do not drift apart. They also wrap themselves in kelp to stay in one place, and they have the densest fur of any animal on Earth.' },
+  { title:'Lightning', extract:'A single bolt of lightning can heat the surrounding air to around 30,000 degrees Celsius, which is about five times hotter than the surface of the Sun. The sudden expansion of this hot air creates the sound we call thunder.' },
+  { title:'Tardigrade', extract:'Tardigrades, also called water bears, are tiny animals that can survive extreme conditions. They have endured freezing temperatures, intense radiation and even the vacuum of outer space by entering a dried-out state called cryptobiosis.' },
+  { title:'Great Wall of China', extract:'Despite a popular myth, the Great Wall of China is not easily visible from space with the naked eye. Although it is extremely long, it is quite narrow and has a colour similar to the landscape around it.' },
+  { title:'Hummingbird', extract:'Hummingbirds are the only birds that can fly backwards. Their wings can beat more than fifty times per second, and their hearts can beat over a thousand times per minute during flight.' },
+  { title:'Oxford University', extract:'The University of Oxford is older than the Aztec Empire. Teaching took place in Oxford as early as 1096, while the city of Tenochtitlan was founded in 1325.' },
+  { title:'Cleopatra', extract:'Cleopatra lived closer in time to the first Moon landing than to the building of the Great Pyramid of Giza. The pyramid was completed around 2560 BC, while Cleopatra lived in the first century BC.' }
+].map(f => ({ ...f, image:null, quiz:null, category: OFFLINE_CAT[f.title] || 'general', url:'https://en.wikipedia.org/wiki/' + encodeURIComponent(f.title.replace(/ /g,'_')), offline:true }));
+let offlineIdx = Math.floor(Math.random() * OFFLINE_FACTS.length);
+let factCache = LS.get('factlingo_factcache', []);
+if(!Array.isArray(factCache)) factCache = [];
+function cacheFact(f){
+  if(!f || f.offline) return;
+  factCache = factCache.filter(x => x.title !== f.title);
+  factCache.unshift({ title: f.title, extract: f.extract, image: f.image || null, imageFallback: f.imageFallback || null, category: f.category || 'general', url: f.url, de: f.de || null });
+  factCache = factCache.slice(0, 40);
+  LS.set('factlingo_factcache', factCache);
+}
+function imageOf(d){
+  const t = d.thumbnail, o = d.originalimage;
+  if(!t || !t.source) return { image:null, fallback:null };
+  const ref = (o && o.width) ? o : t;
+  if(!goodSize(ref.width, ref.height)) return { image:null, fallback:null };
+  let image = t.source;
+  if((t.width || 0) < 600 && o && o.source){
+    image = (o.width > 900 && /\/\d+px-/.test(t.source)) ? t.source.replace(/\/\d+px-/, '/900px-') : o.source;
+  }
+  return { image, fallback: t.source };
+}
+function score(d){
+  if(!d || !d.extract || d.type === 'disambiguation') return -99;
+  const t = d.title || '';
+  if(/^(List|Index|Outline) of|\(disambiguation\)/i.test(t)) return -50;
+  let s = 0; const L = d.extract.length;
+  if(imageOf(d).image) s += 3;
+  if(L >= 450 && L <= 1800) s += 4; else if(L >= 250) s += 2; else if(L >= 120) s += 0; else s -= 3;
+  if(BORING.test(d.extract)) s -= 4;
+  if(/\b\d{4}\b.*\b(season|election|championship|cup)\b/i.test(t)) s -= 2;
+  return s;
+}
+function toFact(d){
+  const img = imageOf(d);
+  const fact = {
+    title: d.title,
+    extract: d.extract,
+    image: img.image,
+    imageFallback: img.fallback,
+    category: d._cat || 'general',
+    quiz: null,
+    url: (d.content_urls && d.content_urls.mobile && d.content_urls.mobile.page) || ('https://en.wikipedia.org/wiki/' + encodeURIComponent(d.title))
+  };
+  fact.quiz = buildQuiz(fact);
+  return fact;
+}
+const seenTitles = new Set();
+let lastNetError = '';
+async function getInterestingFact(filter){
+  filter = filter || 'all';
+  lastNetError = '';
+  let best = null, bestS = -Infinity, any = null, anyS = -Infinity, netOk = false;
+  const consider = d => {
+    if(!d || !d.title || seenTitles.has(d.title)) return;
+    if(!d._cat) d._cat = categorize(d.categories, d.extract, d.description);
+    const sc = score(d);
+    if(sc > anyS){ anyS = sc; any = d; }
+    if(filter !== 'all' && d._cat !== filter) return;
+    if(sc > bestS){ bestS = sc; best = d; }
+  };
+  const rounds = filter === 'all' ? 2 : 6;
+  for(let round = 0; round < rounds && bestS < 6; round++){
+    try{ (await fetchBatchAction()).forEach(consider); netOk = true; }
+    catch(e){ lastNetError = e.message; break; }
+  }
+  if(!netOk){
+    const res = await Promise.allSettled([fetchRandom(), fetchRandom(), fetchRandom()]);
+    res.forEach(r => { if(r.status === 'fulfilled'){ consider(r.value); netOk = true; } else lastNetError = (r.reason && r.reason.message) || lastNetError; });
+  }
+  if(best && bestS > -10){ seenTitles.add(best.title); return toFact(best); }
+  if(any && anyS > -10){ seenTitles.add(any.title); const f = toFact(any); f.catMiss = filter; return f; }
+  if(!lastNetError) lastNetError = 'no response';
+  const curTitle = (typeof current !== 'undefined' && current) ? current.title : '';
+  const cached = factCache.filter(x => x.title !== curTitle && (filter === 'all' || x.category === filter));
+  if(cached.length){ const c = pick(cached); return { ...c, quiz: null, offline: 'cache' }; }
+  const pool = filter === 'all' ? OFFLINE_FACTS : OFFLINE_FACTS.filter(f => f.category === filter);
+  const src = pool.length ? pool : OFFLINE_FACTS;
+  offlineIdx = (offlineIdx + 1) % src.length;
+  return src[offlineIdx];
+}
+
+let readState = null, speechSeq = 0;
+const MALE_VOICE = /\b(male|david|mark|guy|ryan|christopher|eric|andrew|brian|davis|roger|steffan|thomas|tony|jason|daniel|alex|aaron|arthur|evan|nathan|tom|oliver|gordon|rishi|reed|george|james|william|liam|noah|ethan|elliot|alfie|harry)\b|en-us-x-(iol|iom|tpd)|en-gb-x-(gbd|rjs)/i;
+function pickVoice(){
+  if(!('speechSynthesis' in window)) return { voice: null, pitch: 1 };
+  const vs = speechSynthesis.getVoices();
+  if(settings.voiceURI){ const chosen = vs.find(v => v.voiceURI === settings.voiceURI); if(chosen) return { voice: chosen, pitch: 1 }; }
+  const en = vs.filter(v => /^en[-_](US|GB)/i.test(v.lang));
+  const isMale = v => !/female/i.test(v.name) && MALE_VOICE.test(v.name + ' ' + (v.voiceURI || ''));
+  const quality = v => /Natural|Neural|Online|Enhanced|Premium|Google/i.test(v.name) ? 2 : (v.localService === false ? 1 : 0);
+  const us = v => /US/i.test(v.lang) ? 1 : 0;
+  const males = en.filter(isMale).sort((a, b) => (quality(b) - quality(a)) || (us(b) - us(a)));
+  if(males.length) return { voice: males[0], pitch: 1 };
+  const any = en.find(v => /US/i.test(v.lang)) || en[0] || vs.find(v => /^en/i.test(v.lang)) || null;
+  return { voice: any, pitch: 0.75 };
+}
+if('speechSynthesis' in window){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+function speechChunks(text, max = 180){
+  text = String(text || '').trim();
+  if(text.length <= max) return text ? [text] : [];
+  const out = []; let cur = '';
+  text.split(/(?=[,;:]\s)|(?=\s[–—-]\s)/).forEach(piece => {
+    if((cur + piece).length > max && cur){ out.push(cur.trim()); cur = ''; }
+    if(piece.length > max){
+      piece.split(/\s+/).forEach(w => { if((cur + ' ' + w).length > max && cur){ out.push(cur.trim()); cur = ''; } cur += ' ' + w; });
+    } else cur += piece;
+  });
+  if(cur.trim()) out.push(cur.trim());
+  return out.map(x => x.replace(/^[,;:]\s*/, ''));
+}
+function queueSpeech(parts, onPart, onDone){
+  if(!('speechSynthesis' in window)) return;
+  const seq = ++speechSeq;
+  const busy = speechSynthesis.speaking || speechSynthesis.pending;
+  speechSynthesis.cancel();
+  const { voice, pitch } = pickVoice();
+  const items = [];
+  parts.forEach(p => speechChunks(p.text).forEach(t => items.push({ text: t, node: p.node })));
+  const run = () => {
+    if(seq !== speechSeq) return;
+    if(!items.length){ if(onDone) onDone(); return; }
+    items.forEach((it, i) => {
+      const u = new SpeechSynthesisUtterance(it.text);
+      if(voice){ u.voice = voice; u.lang = voice.lang; } else u.lang = 'en-US';
+      u.rate = Number(settings.rate) || 0.95; u.pitch = pitch;
+      u.onstart = () => { if(seq === speechSeq && onPart) onPart(it); };
+      const fin = () => { if(i === items.length - 1 && seq === speechSeq && onDone) onDone(); };
+      u.onend = fin; u.onerror = fin;
+      speechSynthesis.speak(u);
+    });
+  };
+  if(busy) setTimeout(run, 120); else run();
+}
+function setReadBtn(on){
+  const b = $('#readBtn'); if(!b) return;
+  b.textContent = on ? '⏹ Stop' : '🔊 Read aloud';
+  b.classList.toggle('playing', on);
+  b.setAttribute('aria-pressed', String(on));
+}
+function clearReading(){ $$('.reading').forEach(n => n.classList.remove('reading')); }
+function stopReading(){
+  readState = null;
+  speechSeq++;
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  clearReading(); setReadBtn(false); bkTtsReset();
+}
+function speakText(text){
+  if(!('speechSynthesis' in window)){ toast('Speech is not supported in this browser'); return; }
+  const resume = bkTts.state !== 'off' ? bkTts.idx : null;
+  stopReading();
+  if(resume !== null){ bkTts.state = 'paused'; bkTts.idx = resume; bkTtsUi(); }
+  queueSpeech(splitSentences(text).map(t => ({ text: t, node: null })));
+}
+function startReading(f){
+  if(!('speechSynthesis' in window)){ toast('Read aloud is not supported in this browser'); return; }
+  stopReading();
+  const parts = [{ node: $('.fact-title'), text: f.title + '.' }]
+    .concat($$('.fact-text .sent').map(n => ({ node: n, text: n.textContent.trim() })))
+    .filter(p => p.text);
+  const st = {}; readState = st;
+  setReadBtn(true);
+  queueSpeech(parts,
+    it => { if(readState !== st) return; clearReading(); if(it.node && document.body.contains(it.node)) it.node.classList.add('reading'); },
+    () => { if(readState === st){ readState = null; clearReading(); setReadBtn(false); } });
+}
+
+const STOP = new Set(('the a an and or but of in on at to for from by with as is are was were be been being has have had it its this that these those which who whom whose what when where while also into than then there their they them he she his her him we our you your not no only such after before about over under between during including include includes other some most more many much can could would should may might will one two three first second new well known called named however although because since until both each either another through within without against among around became become becomes several various often later early used using based located following former several century centuries number part').split(' '));
+const NUM_RE = /\b(?:1[0-9]{3}|20[0-9]{2}|\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\b/g;
+const isYear = s => /^(1[0-9]{3}|20[0-9]{2})$/.test(s);
+function quizSentences(t){ return splitSentences(t).map(s => s.trim()).filter(s => s.length > 25); }
+function tokenPositions(s, tok){
+  const re = new RegExp('(^|[^A-Za-z0-9À-ÿ])(' + reEsc(tok) + ')(?![A-Za-z0-9À-ÿ])', 'g');
+  const out = []; let m;
+  while((m = re.exec(s))){ out.push(m.index + m[1].length); re.lastIndex = m.index + m[0].length; }
+  return out;
+}
+function makeCloze(sentence, tok, distractors, prompt){
+  const pos = tokenPositions(sentence, tok);
+  if(pos.length !== 1 || distractors.length < 2) return null;
+  let before = sentence.slice(0, pos[0]), after = sentence.slice(pos[0] + tok.length);
+  if(before.length > 120) before = '… ' + before.slice(-110).replace(/^\S*\s/, '');
+  if(after.length > 120) after = after.slice(0, 110).replace(/\s\S*$/, '') + ' …';
+  return { type:'cloze', prompt, before, after, answer: tok, options: shuffle([tok, distractors[0], distractors[1]]) };
+}
+function fmtLike(n, tpl){
+  const dec = (tpl.split('.')[1] || '').length;
+  return /,/.test(tpl) ? n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : n.toFixed(dec);
+}
+function numDistractors(ans, pool){
+  const out = [];
+  const add = x => { if(x && x !== ans && !out.includes(x)) out.push(x); };
+  shuffle(pool.filter(x => isYear(x) === isYear(ans))).forEach(add);
+  const n = parseFloat(ans.replace(/,/g, ''));
+  const thisYear = new Date().getFullYear();
+  for(let g = 0; out.length < 2 && g < 40; g++){
+    if(isYear(ans)){
+      add(String(Math.min(thisYear, n + pick([-1, 1]) * (3 + Math.floor(Math.random() * 60)))));
+    }else{
+      let v = n * pick([0.5, 0.6, 0.75, 1.25, 1.5, 2, 3]);
+      if(!/\./.test(ans)) v = Math.max(1, Math.round(v));
+      if(v === n) v = n + Math.max(1, Math.round(n * 0.3));
+      add(fmtLike(v, ans));
+    }
+  }
+  return out.slice(0, 2);
+}
+function numberCloze(sents){
+  const all = [], cands = [];
+  sents.forEach(s => (s.match(NUM_RE) || []).forEach(n => { all.push(n); if(tokenPositions(s, n).length === 1) cands.push({ s, n }); }));
+  if(!cands.length) return null;
+  const pref = cands.filter(c => isYear(c.n) || parseFloat(c.n.replace(/,/g, '')) >= 10);
+  const c = pick(pref.length ? pref : cands);
+  return makeCloze(c.s, c.n, numDistractors(c.n, [...new Set(all)]), 'Which number fills the gap?');
+}
+function titleWords(t){ return new Set(String(t || '').toLowerCase().match(/[a-zà-ÿ0-9']+/g) || []); }
+function nameCloze(sents, tw){
+  const NAME = /[A-Z][a-zà-ÿ’'-]{2,}(?:\s[A-Z][a-zà-ÿ’'-]{2,})*/g;
+  const names = new Set(), cands = [];
+  sents.forEach(s => {
+    let m;
+    NAME.lastIndex = 0;
+    while((m = NAME.exec(s))){
+      const nm = m[0];
+      const parts = nm.toLowerCase().split(/\s+/);
+      if(parts.some(p => tw.has(p) || STOP.has(p))) continue;
+      names.add(nm);
+      if(m.index > 2 && tokenPositions(s, nm).length === 1) cands.push({ s, n: nm });
+    }
+  });
+  if(!cands.length) return null;
+  const c = pick(cands);
+  const ds = shuffle([...names].filter(n => n !== c.n && !n.includes(c.n) && !c.n.includes(n) && !tokenPositions(c.s, n).length)).slice(0, 2);
+  return makeCloze(c.s, c.n, ds, 'Which name fills the gap?');
+}
+function contentWords(sents, tw, minLen){
+  const re = new RegExp('(^|[^A-Za-zÀ-ÿ-])([a-z][a-z-]{' + (minLen - 1) + ',})(?![A-Za-zÀ-ÿ-])', 'g');
+  const list = [];
+  sents.forEach(s => { let m; re.lastIndex = 0; while((m = re.exec(s))){ const w = m[2].replace(/-+$/, ''); if(w.length >= minLen && !STOP.has(w) && !tw.has(w) && !list.some(x => x.w === w)) list.push({ w, s }); } });
+  return list;
+}
+function wordCloze(sents, tw, text){
+  const words = contentWords(sents, tw, 7).filter(x => tokenPositions(text, x.w).length === 1);
+  if(words.length < 3) return null;
+  const c = pick(words);
+  const others = words.filter(x => x.w !== c.w && x.w.slice(0, 5) !== c.w.slice(0, 5) && !tokenPositions(c.s, x.w).length).map(x => x.w);
+  const same = shuffle(others.filter(w => w.slice(-2) === c.w.slice(-2)));
+  const ds = same.concat(shuffle(others.filter(w => !same.includes(w)))).slice(0, 2);
+  return makeCloze(c.s, c.w, ds, 'Which word fills the gap?');
+}
+function vocabQuestion(sents, tw){
+  const savedW = new Set(words.map(w => w.word));
+  let pool = contentWords(sents, tw, 6);
+  if(pool.length < 3) return null;
+  const fresh = pool.filter(x => !savedW.has(x.w));
+  const c = pick(fresh.length ? fresh : pool);
+  const distract = shuffle(pool.filter(x => x.w !== c.w).map(x => x.w)).slice(0, 5);
+  return { type:'vocab', prompt:'What does “' + c.w + '” mean in this text?', word: c.w, sentence: c.s, distract, options: null, answer: null };
+}
+function buildQuiz(f){
+  const text = f.extract || '';
+  const sents = quizSentences(text);
+  const tw = titleWords(f.title);
+  const qs = [];
+  [() => numberCloze(sents), () => nameCloze(sents, tw), () => wordCloze(sents, tw, text)].forEach(fn => {
+    try{ const q = fn(); if(q) qs.push(q); }catch(e){}
+  });
+  shuffle(qs);
+  try{ const v = vocabQuestion(sents, tw); if(v) qs.push(v); }catch(e){}
+  return qs;
+}
+function quizFor(f){ if(!Array.isArray(f.quiz)) f.quiz = buildQuiz(f); return f.quiz; }
+async function prepareVocab(q){
+  if(q.options) return;
+  const r = await contextTranslate(q.word, q.sentence);
+  const correct = r.translation;
+  const ds = [];
+  for(const w of q.distract){
+    try{
+      const c = await wordCandidates(w);
+      const t = c[0] || await translate(w);
+      if(t && t.toLowerCase() !== correct.toLowerCase() && t.toLowerCase() !== w && !ds.some(x => x.toLowerCase() === t.toLowerCase())) ds.push(t);
+    }catch(e){}
+    if(ds.length >= 2) break;
+  }
+  if(ds.length < 2) throw new Error('This vocabulary question needs the translation service – please try again later.');
+  q.answer = correct; q.options = shuffle([correct, ds[0], ds[1]]);
+}
+function quizHead(q, i, n){
+  return '<div class="quiz-kicker">' + (q.type === 'vocab' ? 'Vocabulary' : 'Comprehension') + ' · Question ' + (i + 1) + ' of ' + n + '</div>' +
+         '<p class="quiz-q">' + esc(q.prompt) + '</p>';
+}
+function quizNav(n){ return n > 1 ? '<div class="quiz-nav"><button class="btn btn-soft" data-quiz-next>Next question →</button></div>' : ''; }
+async function renderQuestion(f, i){
+  const box = $('#quizBox'); if(!box || current !== f) return;
+  const quiz = quizFor(f);
+  if(!quiz.length){ box.innerHTML = '<p class="muted">This fact is too short for a quiz – try the next one!</p>'; return; }
+  i = ((i % quiz.length) + quiz.length) % quiz.length;
+  f.quizIdx = i;
+  const q = quiz[i];
+  if(q.type === 'vocab' && !q.options){
+    box.innerHTML = quizHead(q, i, quiz.length) + '<p class="muted"><span class="spinner"></span> Preparing the answers…</p>';
+    try{ await prepareVocab(q); }
+    catch(e){
+      if(current !== f || box.hidden || f.quizIdx !== i) return;
+      box.innerHTML = quizHead(q, i, quiz.length) + '<p class="muted">⚠️ ' + esc(e.message) + '</p>' + quizNav(quiz.length);
+      return;
+    }
+    if(current !== f || box.hidden || f.quizIdx !== i || !document.body.contains(box)) return;
+  }
+  box.innerHTML = quizHead(q, i, quiz.length) +
+    (q.type === 'cloze' ? '<p class="quiz-sent">' + esc(q.before) + '<span class="gap">?</span>' + esc(q.after) + '</p>' : '') +
+    '<div class="quiz-opts">' + q.options.map((o, k) => '<button class="opt" data-i="' + k + '"><span class="key">' + 'ABC'[k] + '</span><span>' + esc(o) + '</span></button>').join('') + '</div>' +
+    '<div class="quiz-fb" id="quizFb" aria-live="polite"></div>' + quizNav(quiz.length);
+}
+function answerQuiz(f, btn){
+  const q = quizFor(f)[f.quizIdx || 0];
+  const opts = $$('#quizBox .opt');
+  if(!q || !q.options || opts.some(o => o.disabled)) return;
+  const chosen = q.options[Number(btn.dataset.i)];
+  const ok = chosen === q.answer;
+  opts.forEach(o => {
+    o.disabled = true;
+    const v = q.options[Number(o.dataset.i)];
+    if(v === q.answer) o.classList.add('correct');
+    else if(o === btn) o.classList.add('wrong');
+    else o.classList.add('dim');
+  });
+  const gap = $('#quizBox .gap');
+  if(gap){ gap.textContent = q.answer; gap.classList.add(ok ? 'ok' : 'bad'); }
+  bump('quizTotal'); if(ok) bump('quizRight');
+  const fb = $('#quizFb');
+  fb.className = 'quiz-fb ' + (ok ? 'ok' : 'bad');
+  fb.textContent = ok ? '✓ Correct – well done!' : '✗ Not quite. The correct answer is “' + q.answer + '”.';
+}
+function toggleQuiz(f){
+  const box = $('#quizBox'), btn = $('#quizBtn'); if(!box || !btn) return;
+  if(!box.hidden){ box.hidden = true; btn.textContent = '🧠 Start mini quiz'; btn.setAttribute('aria-expanded', 'false'); return; }
+  box.hidden = false; btn.textContent = '✕ Close quiz'; btn.setAttribute('aria-expanded', 'true');
+  renderQuestion(f, f.quizIdx || 0);
+  setTimeout(() => { if(box.scrollIntoView) box.scrollIntoView({ behavior:'smooth', block:'nearest' }); }, 60);
+}
+
+let history = [], histIdx = -1, current = null, loading = false;
+let prefetched = null, prefetchPromise = null, prefetchFilter = null, pendingReload = false;
+let currentFilter = LS.get('factlingo_cat', 'all');
+if(currentFilter !== 'all' && !CAT_BY_ID[currentFilter]) currentFilter = 'all';
+function startPrefetch(){
+  prefetched = null;
+  const flt = currentFilter;
+  prefetchFilter = flt;
+  prefetchPromise = getInterestingFact(flt).then(f => { if(prefetchFilter === flt) prefetched = f; return f; }).catch(() => null);
+}
+function renderCatBar(){
+  const items = [{ id:'all', label:'All', icon:'✨' }].concat(CATS);
+  $('#catBar').innerHTML = items.map(c => '<button class="cat' + (c.id === currentFilter ? ' active' : '') + '" data-cat="' + c.id + '" role="tab" aria-selected="' + (c.id === currentFilter) + '">' + c.icon + ' ' + esc(c.label) + '</button>').join('');
+  const a = $('#catBar .cat.active');
+  if(a && a.scrollIntoView) a.scrollIntoView({ block:'nearest', inline:'center' });
+}
+function setFilter(id){
+  if(id === currentFilter) return;
+  currentFilter = id; LS.set('factlingo_cat', id);
+  renderCatBar();
+  prefetched = null; prefetchPromise = null; prefetchFilter = null;
+  history = history.slice(0, histIdx + 1);
+  if(loading){ pendingReload = true; return; }
+  nextFact();
+}
+$('#catBar').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if(b) setFilter(b.dataset.cat); });
+function showSkeleton(){
+  $('#factCard').innerHTML = '<div class="skel skel-img"></div><div class="fact-body"><div class="skel" style="width:35%;height:12px"></div><div class="skel" style="width:80%;height:26px;margin:12px 0 18px"></div><div class="skel"></div><div class="skel"></div><div class="skel" style="width:92%"></div><div class="skel" style="width:70%"></div></div>';
+}
+function showError(msg){
+  $('#factCard').innerHTML = '<div class="fact-body center"><div class="empty-ic">📡</div><h3>Could not load a fact</h3><p class="muted" style="margin-top:6px">' + esc(msg) + '</p><button class="btn btn-primary full" id="retryBtn">Try again</button></div>';
+  $('#retryBtn').addEventListener('click', nextFact);
+}
+function updateNav(){ $('#prevBtn').disabled = histIdx <= 0; }
+function isFav(f){ return !!f && favs.some(x => x.title === f.title); }
+function updateFavBtn(){
+  const on = isFav(current); const b = $('#favBtn');
+  b.classList.toggle('on', on); b.textContent = on ? '♥' : '♡'; b.setAttribute('aria-pressed', String(on));
+}
+function renderFact(f, dir){
+  stopReading();
+  current = f;
+  closePopup();
+  const card = $('#factCard');
+  const ci = catInfo(f.category);
+  card.innerHTML =
+    (f.image ? '<div class="fact-media"><div class="fact-blur" style="background-image:url(&quot;' + esc(f.image) + '&quot;)"></div><img class="fact-img" src="' + esc(f.image) + '" alt="' + esc(f.title) + '"></div>' : '<div class="fact-noimg">' + ci.icon + '</div>') +
+    '<div class="fact-body">' +
+      '<div class="fact-tag">' + ci.icon + ' ' + esc(ci.label) + '</div>' +
+      (f.offline === 'cache' ? '<p class="muted small" style="margin-top:6px">📶 You seem to be offline – here is a fact you have read before.</p>'
+        : f.offline ? '<p class="muted small" style="margin-top:6px">⚠️ Wikipedia could not be reached' + (lastNetError ? ' (' + esc(lastNetError) + ')' : '') + ' – here is a fact from the built-in backup.</p>' : '') +
+      '<h2 class="fact-title">' + wrapWords(f.title) + '</h2>' +
+      '<p class="fact-text">' + wrapSentences(f.extract) + '</p>' +
+      '<div class="fact-tools"><button class="btn btn-ghost" id="readBtn" aria-pressed="false">🔊 Read aloud</button><button class="btn btn-soft" id="transBtn">🌐 Translate to German</button></div>' +
+      '<div class="translation-box" id="transBox"></div>' +
+      '<button class="btn btn-ghost full quiz-toggle" id="quizBtn" aria-expanded="false" aria-controls="quizBox">🧠 Start mini quiz</button>' +
+      '<div class="quiz" id="quizBox" hidden></div>' +
+      '<a class="source" href="' + esc(f.url) + '" target="_blank" rel="noopener">Read more on Wikipedia ↗</a>' +
+    '</div>';
+  const im = card.querySelector('.fact-img');
+  if(im){
+    let triedFallback = false;
+    im.addEventListener('error', () => {
+      const media = card.querySelector('.fact-media');
+      if(!triedFallback && f.imageFallback && f.imageFallback !== f.image){
+        triedFallback = true; im.src = f.imageFallback;
+        const bl = card.querySelector('.fact-blur'); if(bl) bl.style.backgroundImage = 'url("' + f.imageFallback + '")';
+      } else if(media){ media.outerHTML = '<div class="fact-noimg">' + ci.icon + '</div>'; }
+    });
+  }
+  card.classList.remove('enter-left', 'enter-right');
+  void card.offsetWidth;
+  card.classList.add(dir === 'right' ? 'enter-right' : 'enter-left');
+  $('#transBtn').addEventListener('click', () => toggleTranslation(f));
+  $('#readBtn').addEventListener('click', () => { if(readState) stopReading(); else startReading(f); });
+  quizFor(f); f.quizIdx = 0;
+  $('#quizBtn').addEventListener('click', () => toggleQuiz(f));
+  $('#quizBox').addEventListener('click', e => {
+    const o = e.target.closest('.opt'); if(o){ answerQuiz(f, o); return; }
+    if(e.target.closest('[data-quiz-next]')) renderQuestion(f, (f.quizIdx || 0) + 1);
+  });
+  $('#factScroll').scrollTop = 0;
+  updateFavBtn(); updateNav();
+}
+async function toggleTranslation(f){
+  const box = $('#transBox'), btn = $('#transBtn');
+  if(!box || !btn) return;
+  if(box.classList.contains('show') && !btn.dataset.retry){
+    box.classList.remove('show'); btn.textContent = '🌐 Translate to German'; return;
+  }
+  delete btn.dataset.retry;
+  box.classList.add('show'); btn.textContent = '🙈 Hide translation';
+  if(f.de){ box.innerHTML = f.de; return; }
+  box.innerHTML = '<span class="spinner"></span> Translating the text…';
+  btn.disabled = true;
+  try{
+    const [t, body] = await Promise.all([translate(f.title).catch(() => f.title), translateLong(f.extract)]);
+    f.de = '<div class="tb-label">🇩🇪 German translation</div><strong>' + esc(t) + '</strong><p>' + esc(body) + '</p>';
+    if(current === f && $('#transBox')) $('#transBox').innerHTML = f.de;
+    if(!f.offline) cacheFact(f);
+  }catch(e){
+    if(current === f && $('#transBox')){
+      $('#transBox').innerHTML = '⚠️ ' + esc(e.message);
+      $('#transBtn').textContent = '🔄 Try again';
+      $('#transBtn').dataset.retry = '1';
+    }
+  }finally{
+    if(current === f && $('#transBtn')) $('#transBtn').disabled = false;
+  }
+}
+async function nextFact(){
+  if(loading) return;
+  if(histIdx < history.length - 1){ histIdx++; renderFact(history[histIdx], 'left'); return; }
+  loading = true;
+  const nb = $('#nextBtn');
+  nb.disabled = true; nb.innerHTML = '<span class="spinner"></span> Loading…';
+  try{
+    let f = null;
+    const sameFilter = prefetchFilter === currentFilter;
+    if(prefetched && sameFilter){ f = prefetched; prefetched = null; prefetchPromise = null; }
+    else{
+      showSkeleton();
+      const p = sameFilter ? prefetchPromise : null; prefetchPromise = null;
+      f = p ? await p : null;
+      prefetched = null;
+      if(!f) f = await getInterestingFact(currentFilter);
+    }
+    history.push(f);
+    if(history.length > 60) history.shift();
+    histIdx = history.length - 1;
+    renderFact(f, 'left');
+    if(!f.offline){ bump('facts'); cacheFact(f); }
+    if(f.catMiss){ toast('No ' + catInfo(f.catMiss).label + ' fact found right now – here is another one'); delete f.catMiss; }
+    startPrefetch();
+  }catch(e){
+    showError(e.message || 'Unknown error');
+  }finally{
+    loading = false; nb.disabled = false; nb.textContent = 'Next fact →';
+    if(pendingReload){ pendingReload = false; nextFact(); }
+  }
+}
+function prevFact(){
+  if(loading || histIdx <= 0) return;
+  histIdx--; renderFact(history[histIdx], 'right');
+}
+$('#nextBtn').addEventListener('click', nextFact);
+$('#prevBtn').addEventListener('click', prevFact);
+$('#favBtn').addEventListener('click', () => {
+  if(!current) return;
+  if(isFav(current)){ favs = favs.filter(x => x.title !== current.title); toast('Removed from favorites'); }
+  else{ favs.unshift({ title: current.title, extract: current.extract, image: current.image, imageFallback: current.imageFallback, category: current.category, quiz: current.quiz || null, url: current.url, saved: Date.now() }); toast('❤️ Added to favorites'); }
+  saveFavs(); updateFavBtn(); updateBadges();
+  const b = $('#favBtn'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
+});
+
+(() => {
+  const el = $('#factScroll'); let sx = 0, sy = 0, st = 0;
+  el.addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
+  el.addEventListener('touchend', e => {
+    const t = e.changedTouches[0]; const dx = t.clientX - sx, dy = t.clientY - sy;
+    if(Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - st < 800){
+      closePopup(); if(dx < 0) nextFact(); else prevFact();
+    }
+  }, { passive: true });
+})();
+
+const popup = $('#popup');
+let popState = null, activeSpan = null, activeSent = null;
+function positionPopup(el){
+  if(!el || !document.body.contains(el)) return;
+  const r = el.getBoundingClientRect();
+  const pw = popup.offsetWidth, ph = popup.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+  const navH = (document.querySelector('nav.tabs') || {}).offsetHeight || 64;
+  let left = r.left + r.width / 2 - pw / 2;
+  left = Math.max(12, Math.min(left, vw - pw - 12));
+  let top = r.bottom + 10;
+  if(top + ph > vh - navH - 12) top = r.top - ph - 10;
+  if(top < 12) top = 12;
+  popup.style.left = left + 'px'; popup.style.top = top + 'px';
+}
+function updateSaveBtn(){
+  const b = $('#popSave');
+  const saved = !!popState && words.some(w => w.word === popState.word);
+  b.disabled = saved; b.textContent = saved ? '✓ Saved' : '＋ Save word';
+}
+function sentenceFor(el, word){
+  const s = el.closest('.sent');
+  if(s) return { node: s, text: s.textContent.trim() };
+  const block = el.closest('p, h2, li');
+  const text = block ? block.textContent.trim() : '';
+  return { node: null, text: fullSentence(text, word) };
+}
+function renderPopCtx(state){
+  const r = state.ctx;
+  if(!r){ $('#popCtx').textContent = ''; return; }
+  let html = '';
+  if(r.matched){
+    html = (r.inSentence && r.inSentence.toLowerCase() !== r.translation.toLowerCase())
+      ? '<b>✓ In this sentence:</b> „' + esc(r.inSentence) + '“'
+      : '<b>✓ Meaning in this sentence</b>';
+  } else {
+    html = 'General translation – the exact form in this sentence may differ.';
+  }
+  if(r.others.length) html += '<br>Other meanings: ' + r.others.map(esc).join(', ');
+  $('#popCtx').innerHTML = html;
+}
+function openPopup(el){
+  const word = el.dataset.w || normWord(el.textContent);
+  if(!word) return;
+  if(activeSpan) activeSpan.classList.remove('active');
+  if(activeSent) activeSent.classList.remove('ctx');
+  activeSpan = el; el.classList.add('active');
+  const sent = sentenceFor(el, word);
+  activeSent = sent.node; if(activeSent) activeSent.classList.add('ctx');
+  const state = { word, translation: null, sentence: sent.text, sentenceDe: null, ctx: null };
+  popState = state;
+  $('#popWord').textContent = word;
+  $('#popTrans').innerHTML = '<span class="spinner"></span> Translating in context…';
+  $('#popCtx').textContent = '';
+  $('#popSent').classList.remove('show'); $('#popSent').innerHTML = '';
+  $('#popSentBtn').textContent = '🇩🇪 Translate sentence';
+  $('#popSentBtn').style.display = state.sentence && state.sentence.toLowerCase() !== word ? '' : 'none';
+  updateSaveBtn();
+  popup.classList.add('show');
+  positionPopup(el);
+  contextTranslate(word, state.sentence).then(r => {
+    if(popState !== state) return;
+    state.ctx = r; state.translation = r.translation; state.sentenceDe = r.sentenceDe;
+    $('#popTrans').innerHTML = '🇩🇪 <b>' + esc(r.translation) + '</b>';
+    renderPopCtx(state);
+    if($('#popSent').classList.contains('show')) showPopSentence(state);
+    positionPopup(el);
+  }).catch(err => {
+    if(popState !== state) return;
+    $('#popTrans').textContent = '⚠️ ' + err.message;
+    positionPopup(el);
+  });
+}
+function showPopSentence(state){
+  const box = $('#popSent');
+  box.classList.add('show');
+  $('#popSentBtn').textContent = 'Hide sentence';
+  if(state.sentenceDe){
+    box.innerHTML = '<span class="lbl">German</span>' + esc(state.sentenceDe);
+    positionPopup(activeSpan);
+    return;
+  }
+  box.innerHTML = '<span class="spinner"></span> Translating the sentence…';
+  positionPopup(activeSpan);
+  translateLong(state.sentence).then(t => {
+    if(popState !== state) return;
+    state.sentenceDe = t;
+    box.innerHTML = '<span class="lbl">German</span>' + esc(t);
+    positionPopup(activeSpan);
+  }).catch(err => {
+    if(popState !== state) return;
+    box.textContent = '⚠️ ' + err.message;
+  });
+}
+function closePopup(){
+  popup.classList.remove('show'); popState = null;
+  if(activeSpan){ activeSpan.classList.remove('active'); activeSpan = null; }
+  if(activeSent){ activeSent.classList.remove('ctx'); activeSent = null; }
+}
+$('#popSave').addEventListener('click', e => { e.stopPropagation(); if(popState){ saveWord(popState.word, popState.translation, popState.sentence); updateSaveBtn(); } });
+$('#popSpeak').addEventListener('click', e => { e.stopPropagation(); if(popState) speak(popState.word); });
+$('#popSentBtn').addEventListener('click', e => {
+  e.stopPropagation(); if(!popState) return;
+  const box = $('#popSent');
+  if(box.classList.contains('show')){ box.classList.remove('show'); $('#popSentBtn').textContent = '🇩🇪 Translate sentence'; positionPopup(activeSpan); }
+  else showPopSentence(popState);
+});
+document.addEventListener('click', e => {
+  const w = e.target.closest('.w');
+  if(w){ openPopup(w); return; }
+  if(!e.target.closest('#popup')) closePopup();
+});
+$$('.view, #factScroll').forEach(v => v.addEventListener('scroll', closePopup, { passive: true }));
+window.addEventListener('resize', closePopup);
+
+let deckDirty = true;
+async function saveWord(word, translation, sentence){
+  if(words.some(x => x.word === word)){ toast('Already saved'); return; }
+  const item = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    word, translation: translation || '…',
+    example: findSentence(sentence || (current && current.extract), word),
+    pos: guessPos(word), definition: '', added: Date.now(), known: 0, box: 0, due: 0
+  };
+  words.unshift(item); saveWords(); deckDirty = true; bump('saved');
+  updateBadges(); markSavedSpans();
+  toast('“' + word + '” saved');
+  const [dict, tr] = await Promise.all([
+    lookupDict(word),
+    translation ? Promise.resolve(translation) : (sentence ? contextTranslate(word, sentence).then(r => r.translation) : translate(word)).catch(() => null)
+  ]);
+  const it = words.find(x => x.id === item.id);
+  if(!it) return;
+  if(tr) it.translation = tr;
+  if(dict){
+    if(dict.pos) it.pos = dict.pos;
+    if(dict.example) it.example = dict.example;
+    else if(!it.example && dict.definition) it.example = dict.definition;
+    it.definition = dict.definition || '';
+  }
+  saveWords();
+  if($('#view-words').classList.contains('active')) renderWords();
+}
+function deleteWord(id){
+  const w = words.find(x => x.id === id);
+  words = words.filter(x => x.id !== id);
+  saveWords(); deckDirty = true; updateBadges(); markSavedSpans(); renderWords();
+  if(w) toast('“' + w.word + '” deleted');
+}
+function updateBadges(){
+  $('#badgeWords').textContent = words.length || '';
+  $('#badgeFavs').textContent = favs.length || '';
+}
+
+function renderWords(){
+  $('#wordCount').textContent = words.length;
+  const list = $('#wordList');
+  if(!words.length){
+    list.innerHTML = '<div class="empty"><div class="empty-ic">📭</div><p><b>No saved words yet.</b></p><p class="muted">Tap a word on the Facts tab and save it.</p></div>';
+    return;
+  }
+  const q = ($('#wordSearch').value || '').trim().toLowerCase();
+  const filtered = words.filter(w => !q || w.word.includes(q) || (w.translation || '').toLowerCase().includes(q));
+  if(!filtered.length){ list.innerHTML = '<p class="muted center" style="padding:20px">No matches.</p>'; return; }
+  list.innerHTML = filtered.map(w =>
+    '<li class="word-item" data-id="' + esc(w.id) + '">' +
+      '<div class="wi-main">' +
+        '<div class="wi-top"><span class="wi-word">' + esc(w.word) + '</span>' +
+          (w.pos ? '<span class="chip">' + esc(posDe(w.pos)) + '</span>' : '') +
+          (mastered(w) ? '<span class="chip chip-ok">🏆 Mastered</span>' : '<span class="chip chip-lvl">Level ' + (w.box || 0) + '/6</span>') +
+        '</div>' +
+        '<div class="wi-trans">' + esc(w.translation || '…') + '</div>' +
+        (w.example ? '<div class="wi-ex">“' + esc(w.example) + '”</div>' : '') +
+      '</div>' +
+      '<div class="wi-btns"><button class="mini-btn" data-act="speak" aria-label="Pronunciation">🔊</button><button class="mini-btn" data-act="del" aria-label="Delete">🗑</button></div>' +
+    '</li>'
+  ).join('');
+}
+$('#wordList').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const id = b.closest('.word-item').dataset.id;
+  const w = words.find(x => x.id === id); if(!w) return;
+  if(b.dataset.act === 'speak') speak(w.word);
+  if(b.dataset.act === 'del') deleteWord(id);
+});
+$('#wordSearch').addEventListener('input', renderWords);
+
+function storyCat(w){
+  const word = w.word;
+  if(/\s/.test(word)) return 'other';
+  const pos = (w.pos || guessPos(word) || '').toLowerCase();
+  if(pos === 'verb'){
+    if(/ing$/.test(word)) return 'gerund';
+    if(/ed$/.test(word)) return 'past';
+    return 'verb';
+  }
+  if(pos === 'noun') return 'noun';
+  if(pos === 'adjective') return 'adjective';
+  if(pos === 'adverb') return 'adverb';
+  return 'other';
+}
+const TPL = {
+  noun: [
+    (c,b) => `${c.N} could not stop thinking about the mysterious ${b}.`,
+    (c,b) => `${c.P} wrote a long note about the ${b} in ${c.Pp} notebook.`,
+    (c,b) => `Everyone in town was talking about the ${b}.`,
+    (c,b) => `There, right in front of ${c.O}, was the famous ${b}.`,
+    (c,b) => `${c.N} asked an old man what he knew about the ${b}.`,
+    (c,b) => `${c.P} took a photo of the ${b} to show ${c.Pp} friends.`,
+    (c,b) => `The guide explained that the ${b} had a long and surprising history.`
+  ],
+  verb: [
+    (c,b) => `${c.N} decided to ${b} before it was too late.`,
+    (c,b) => `${c.P} had always wanted to ${b}, and today was the perfect day.`,
+    (c,b) => `A friendly stranger smiled and said: “You should ${b} more often.”`,
+    (c,b) => `Nobody expected ${c.O} to ${b}, but ${c.p} did it anyway.`,
+    (c,b) => `${c.N} learned that it is never too late to ${b}.`
+  ],
+  past: [
+    (c,b) => `${c.N} remembered how ${c.Pp} grandmother had ${b} many years ago.`,
+    (c,b) => `According to an old story, a famous traveller once ${b} right here.`,
+    (c,b) => `${c.P} read that the people of this place ${b} long ago.`,
+    (c,b) => `Everyone agreed that the hero of the story ${b} bravely.`
+  ],
+  gerund: [
+    (c,b,B) => `${B} was the first thing on ${c.Pp} list that day.`,
+    (c,b,B) => `${B} turned out to be much more fun than expected.`,
+    (c,b) => `${c.N} spent the whole afternoon ${b}.`,
+    (c,b) => `${c.P} could not imagine a day without ${b}.`
+  ],
+  adjective: [
+    (c,b) => `The air felt ${b}, and the streets looked different.`,
+    (c,b) => `${c.P} felt strangely ${b} that evening.`,
+    (c,b) => `Everything about the old house seemed ${b}.`,
+    (c,b) => `The view from the hill was ${b}.`,
+    (c,b) => `${cap(c.Pp)} best friend called the idea ${b}, but ${c.N} only laughed.`
+  ],
+  adverb: [
+    (c,b) => `${c.P} walked ${b} through the narrow streets.`,
+    (c,b) => `The old clock ticked ${b} in the empty room.`,
+    (c,b) => `${c.N} answered ${b}, without looking up.`,
+    (c,b) => `Things changed ${b} after that moment.`
+  ],
+  other: [
+    (c,b) => `On a wooden sign, ${c.N} read the word “${b}” and smiled.`,
+    (c,b) => `${c.P} whispered the word “${b}” to ${c.R}, trying to remember it.`,
+    (c,b) => `A teacher once told ${c.O} that “${b}” was a very useful word.`,
+    (c,b) => `In ${c.Pp} diary, ${c.N} underlined the word “${b}” twice.`
+  ]
+};
+function makeStory(){
+  if(!words.length){ toast('Save a few words first'); return; }
+  const female = Math.random() < .5;
+  const c = female
+    ? { N: pick(['Mia','Emma','Lina','Sophie','Clara','Nora']), P:'She', p:'she', O:'her', Pp:'her', R:'herself' }
+    : { N: pick(['Leo','Noah','Ben','Finn','Jonas','Max']), P:'He', p:'he', O:'him', Pp:'his', R:'himself' };
+  const place = pick(['London','a small coastal town','Berlin','an old mountain village','New York','a sleepy little city','Edinburgh']);
+  const connectors = shuffle(['Then','Later','After a while','Suddenly','Meanwhile','A little later','Soon','To everyone’s surprise','After lunch','In the afternoon','Before long','Not much later']);
+  const usedTpl = {};
+  const sentences = [];
+  sentences.push(`It was a quiet morning in ${place} when ${c.N} decided to explore something new.`);
+  shuffle([...words]).forEach((w, i) => {
+    const cat = storyCat(w);
+    const pool = TPL[cat];
+    usedTpl[cat] = usedTpl[cat] || [];
+    let free = pool.map((_, k) => k).filter(k => !usedTpl[cat].includes(k));
+    if(!free.length){ usedTpl[cat] = []; free = pool.map((_, k) => k); }
+    const k = pick(free); usedTpl[cat].push(k);
+    const b  = '<strong class="w" data-w="' + esc(w.word) + '">' + esc(w.word) + '</strong>';
+    const B  = '<strong class="w" data-w="' + esc(w.word) + '">' + esc(cap(w.word)) + '</strong>';
+    let s = pool[k](c, b, B);
+    if(i > 0 && Math.random() < .55 && !s.startsWith('<') && !s.startsWith('A friendly') && !s.startsWith('According')){
+      const con = connectors[i % connectors.length];
+      if(/^(She|He|The|There|Everyone|Nobody|Things|Her|His|In|On|A)\b/.test(s)) s = s.charAt(0).toLowerCase() + s.slice(1);
+      s = con + ', ' + s;
+    }
+    sentences.push(s);
+  });
+  sentences.push(`When the sun went down, ${c.N} smiled. It had been a day full of new words – and ${c.p} wanted to remember every single one.`);
+  const paras = [];
+  for(let i = 0; i < sentences.length; i += 4) paras.push(sentences.slice(i, i + 4).join(' '));
+  const title = pick([`${c.N}'s Little Adventure`, 'A Day Full of Words', 'The Unexpected Journey', `A Walk Through ${place.replace(/^(a|an) /, 'the ')}`]);
+  $('#storyOut').innerHTML =
+    '<div class="story"><div class="story-head"><span>📖 ' + esc(title) + '</span><button class="mini-btn" id="storySpeak" aria-label="Read aloud">🔊</button></div>' +
+    '<div id="storyText">' + paras.map(p => '<p>' + p + '</p>').join('') + '</div>' +
+    '<p class="muted small" style="margin-top:12px">💡 Tap a highlighted word to see its translation. Tap the button again for a new story.</p></div>';
+  $('#storySpeak').addEventListener('click', () => speak($('#storyText').textContent));
+  $('#storyBtn').textContent = '🔄 Create new practice text';
+}
+$('#storyBtn').addEventListener('click', makeStory);
+
+let deck = [], deckTotal = 0, practiceAll = false;
+function renderStats(){
+  const today = stats.days[dayKey()] || {};
+  const due = words.filter(isDue).length;
+  const quiz = today.quizTotal ? today.quizRight + '/' + today.quizTotal : '–';
+  $('#statsBar').innerHTML = [
+    ['🔥 ' + streak(), 'day streak'],
+    ['📅 ' + due, 'due today'],
+    ['🎯 ' + quiz, 'quiz today'],
+    ['🏆 ' + words.filter(mastered).length, 'mastered']
+  ].map(x => '<div class="stat"><b>' + x[0] + '</b><span>' + x[1] + '</span></div>').join('');
+  const days = [];
+  for(let i = 6; i >= 0; i--){ const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
+  $('#weekBar').innerHTML = days.map((d, i) =>
+    '<div class="wk' + (activeDay(dayKey(d)) ? ' on' : '') + (i === 6 ? ' today' : '') + '" title="' + dayKey(d) + '"><i></i>' + d.toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2) + '</div>').join('');
+}
+function startDeck(all){
+  practiceAll = !!all;
+  const pool = practiceAll ? words.slice() : words.filter(isDue);
+  deck = shuffle(pool.map(w => w.id)); deckTotal = deck.length; deckDirty = false;
+  renderCard();
+}
+function nextReviewText(){
+  const next = Math.min(...words.map(w => w.due || 0));
+  const days = Math.round((next - startOfToday()) / 86400000);
+  return days <= 1 ? 'tomorrow' : 'in ' + days + ' days';
+}
+const mixDir = {};
+const curDir = w => settings.dir === 'mix' ? (mixDir[w.id] || (mixDir[w.id] = Math.random() < .5 ? 'en-de' : 'de-en')) : (settings.dir || 'en-de');
+function renderDir(){ $$('#dirSeg button').forEach(b => b.classList.toggle('on', b.dataset.d === (settings.dir || 'en-de'))); }
+$('#dirSeg').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; settings.dir = b.dataset.d; saveSettings(); renderCard(); });
+function renderCard(){
+  renderStats(); renderDir();
+  const area = $('#learnArea');
+  if(!words.length){
+    area.innerHTML = '<div class="empty"><div class="empty-ic">🗂️</div><p><b>No flashcards yet.</b></p><p class="muted">Save words on the Facts tab – they show up here as cards automatically.</p></div>';
+    return;
+  }
+  if(!deck.length){
+    const caughtUp = deckTotal === 0;
+    area.innerHTML = '<div class="done-card"><div class="big">' + (caughtUp ? '✅' : '🎉') + '</div>' +
+      '<h3>' + (caughtUp ? 'All caught up!' : 'Round complete!') + '</h3>' +
+      '<p class="muted">' + (caughtUp ? 'No words are due today. Next review: ' + nextReviewText() + '.' : 'You worked through all ' + deckTotal + ' cards.' + (words.some(isDue) ? '' : ' Next review: ' + nextReviewText() + '.')) + '</p>' +
+      (words.some(isDue) ? '<button class="btn btn-primary full" id="dueBtn">Review due words</button>' : '') +
+      '<button class="btn btn-ghost full" id="allBtn">Practice all words anyway</button></div>';
+    if($('#dueBtn')) $('#dueBtn').addEventListener('click', () => startDeck(false));
+    $('#allBtn').addEventListener('click', () => startDeck(true));
+    return;
+  }
+  const w = words.find(x => x.id === deck[0]);
+  if(!w){ deck.shift(); renderCard(); return; }
+  const done = deckTotal - deck.length;
+  const de = curDir(w) === 'de-en';
+  const chip = w.pos ? '<span class="chip">' + esc(posDe(w.pos)) + '</span>' : '';
+  const spk = '<button class="mini-btn fc-speak" id="fcSpeak" aria-label="Pronunciation">🔊</button>';
+  const ex = (cls) => w.example ? '<div class="fc-ex' + cls + '">“' + esc(w.example) + '”</div>' : '';
+  const front = de
+    ? '<div class="fc-face fc-front">' + chip + '<div class="fc-label dim">🇩🇪 German</div><div class="fc-word">' + esc(w.translation || '—') + '</div><div class="fc-hint">Tap to flip</div></div>'
+    : '<div class="fc-face fc-front">' + spk + chip + '<div class="fc-word">' + esc(w.word) + '</div>' + ex('') + '<div class="fc-hint">Tap to flip</div></div>';
+  const back = de
+    ? '<div class="fc-face fc-back">' + spk + '<div class="fc-label">🇬🇧 English</div><div class="fc-word">' + esc(w.word) + '</div>' + ex(' light') + '<div class="fc-hint light">Tap to flip back</div></div>'
+    : '<div class="fc-face fc-back"><div class="fc-label">🇩🇪 German</div><div class="fc-word">' + esc(w.translation || '—') + '</div><div class="fc-sub">' + esc(w.word) + '</div><div class="fc-hint light">Tap to flip back</div></div>';
+  area.innerHTML =
+    '<div class="progress"><div class="progress-bar" style="width:' + (deckTotal ? done / deckTotal * 100 : 0) + '%"></div></div>' +
+    '<div class="progress-label">' + (practiceAll ? 'Practice all · ' : 'Due today · ') + done + ' of ' + deckTotal + ' done · Level ' + (w.box || 0) + '/6</div>' +
+    '<div class="fc-wrap enter"><div class="sw-tag sw-known">✓ Got it</div><div class="sw-tag sw-again">↻ Again</div>' +
+      '<div class="fc" id="fc" tabindex="0" role="button" aria-label="Flip card">' + front + back + '</div></div>' +
+    '<div class="fc-actions"><button class="btn btn-known" id="knownBtn">✓ Got it</button><button class="btn btn-again" id="againBtn">↻ Again</button></div>' +
+    '<p class="hint">👈 Swipe left = got it · swipe right = again 👉</p>';
+  const wrap = $('.fc-wrap'), fc = $('#fc'), tk = $('.sw-known'), ta = $('.sw-again');
+  const answer = known => {
+    delete mixDir[w.id];
+    if(known){
+      w.known = (w.known || 0) + 1; w.lastKnown = Date.now();
+      w.box = Math.min(6, (w.box || 0) + 1);
+      w.due = startOfToday() + SRS_DAYS[w.box] * 86400000;
+      saveWords(); bump('cards');
+      deck.shift(); renderCard();
+      if(w.box === 4) toast('🏆 “' + w.word + '” mastered!');
+    } else {
+      w.box = 0; w.due = 0; saveWords(); bump('cards');
+      deck.push(deck.shift()); renderCard();
+    }
+  };
+  let sx = 0, dx = 0, moved = false;
+  fc.addEventListener('click', () => { if(moved){ moved = false; return; } fc.classList.toggle('flipped'); });
+  $('#fcSpeak').addEventListener('click', e => { e.stopPropagation(); speak(w.word); });
+  $('#knownBtn').addEventListener('click', () => answer(true));
+  $('#againBtn').addEventListener('click', () => answer(false));
+  wrap.addEventListener('pointerdown', e => {
+    if(e.target.closest('.fc-speak')) return;
+    moved = false; sx = e.clientX; dx = 0; wrap.style.transition = 'none';
+    const mv = ev => {
+      dx = ev.clientX - sx; if(Math.abs(dx) > 10) moved = true; if(!moved) return;
+      wrap.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 18 + 'deg)';
+      const o = Math.min(1, Math.abs(dx) / 80); tk.style.opacity = dx < 0 ? o : 0; ta.style.opacity = dx > 0 ? o : 0;
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', mv); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up);
+      wrap.style.transition = 'transform .22s ease, opacity .22s ease';
+      if(moved && Math.abs(dx) > 90){
+        const k = dx < 0;
+        wrap.style.transform = 'translateX(' + (k ? -1 : 1) * window.innerWidth + 'px) rotate(' + (k ? -30 : 30) + 'deg)'; wrap.style.opacity = '0';
+        setTimeout(() => answer(k), 210);
+      } else { wrap.style.transform = ''; tk.style.opacity = ta.style.opacity = 0; }
+    };
+    document.addEventListener('pointermove', mv); document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
+  });
+}
+$('#shuffleBtn').addEventListener('click', () => { startDeck(true); toast('Practising all ' + words.length + ' words'); });
+
+function renderFavs(){
+  $('#favCount').textContent = favs.length;
+  const list = $('#favList');
+  if(!favs.length){
+    list.innerHTML = '<div class="empty"><div class="empty-ic">💜</div><p><b>No favorites yet.</b></p><p class="muted">Tap the heart on a fact to save it here.</p></div>';
+    return;
+  }
+  list.innerHTML = favs.map((f, i) =>
+    '<div class="fav-item" data-i="' + i + '">' +
+      (f.image ? '<img class="fav-thumb" src="' + esc(f.image) + '" alt="">' : '<div class="fav-thumb">' + catInfo(f.category).icon + '</div>') +
+      '<div class="fav-info"><div class="fav-cat">' + catInfo(f.category).icon + ' ' + esc(catInfo(f.category).label) + '</div><div class="fav-title">' + esc(f.title) + '</div><div class="fav-snip">' + esc(f.extract) + '</div></div>' +
+      '<button class="mini-btn" data-del="' + i + '" aria-label="Remove">✕</button>' +
+    '</div>'
+  ).join('');
+  list.querySelectorAll('img.fav-thumb').forEach(img => img.addEventListener('error', () => {
+    const f = favs[Number(img.closest('.fav-item').dataset.i)];
+    if(f && f.imageFallback && img.src !== f.imageFallback && !img.dataset.fb){ img.dataset.fb = '1'; img.src = f.imageFallback; }
+    else img.outerHTML = '<div class="fav-thumb">' + catInfo(f && f.category).icon + '</div>';
+  }));
+}
+$('#favList').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if(del){
+    e.stopPropagation();
+    favs.splice(Number(del.dataset.del), 1); saveFavs(); updateBadges(); renderFavs(); updateFavBtn();
+    toast('Favorite removed'); return;
+  }
+  const item = e.target.closest('.fav-item'); if(!item) return;
+  const f = favs[Number(item.dataset.i)]; if(!f) return;
+  const fact = { title: f.title, extract: f.extract, image: f.image, imageFallback: f.imageFallback, category: f.category || 'general', quiz: Array.isArray(f.quiz) ? f.quiz : null, url: f.url };
+  history.push(fact); histIdx = history.length - 1;
+  switchTab('facts');
+  renderFact(fact, 'left');
+});
+
+function voiceLabel(v){ return v.name.replace(/\s*-\s*English.*$/i, '') + ' (' + v.lang.replace('_', '-') + ')'; }
+function fillVoiceSelect(){
+  const sel = $('#voiceSel');
+  const vs = ('speechSynthesis' in window) ? speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang)) : [];
+  const isMale = v => !/female/i.test(v.name) && MALE_VOICE.test(v.name + ' ' + (v.voiceURI || ''));
+  vs.sort((a, b) => (isMale(b) - isMale(a)) || a.name.localeCompare(b.name));
+  sel.innerHTML = '<option value="">Automatic (male voice)</option>' +
+    vs.map(v => '<option value="' + esc(v.voiceURI) + '">' + (isMale(v) ? '♂ ' : '') + esc(voiceLabel(v)) + '</option>').join('');
+  sel.value = vs.some(v => v.voiceURI === settings.voiceURI) ? settings.voiceURI : '';
+  const auto = pickVoice();
+  let note;
+  if(!('speechSynthesis' in window)) note = 'Speech output is not supported in this browser.';
+  else if(!vs.length) note = 'No English voices found yet – they may still be loading. Reopen this menu in a moment.';
+  else if(settings.voiceURI && sel.value) note = 'Using your chosen voice.';
+  else if(auto.voice && auto.pitch === 1) note = 'Automatic uses: ' + voiceLabel(auto.voice) + '.';
+  else note = 'This device has no male English voice. Automatic uses ' + (auto.voice ? voiceLabel(auto.voice) : 'the default voice') + ' with a deeper pitch. You can install more voices in your phone’s text-to-speech settings.';
+  $('#voiceNote').textContent = note;
+}
+function fillOfflineInfo(){
+  $('#offlineInfo').textContent = factCache.length + (factCache.length === 1 ? ' fact' : ' facts') + ' and ' + tCache.size + (tCache.size === 1 ? ' translation' : ' translations') + ' are saved for offline use. Facts you have read before can be shown again without an internet connection.';
+}
+function openSettings(){
+  closePopup();
+  fillVoiceSelect();
+  $('#rateRange').value = settings.rate;
+  $('#rateVal').textContent = Number(settings.rate).toFixed(2) + '×';
+  fillOfflineInfo();
+  $('#sheetBg').hidden = false;
+}
+function closeSettings(){ $('#sheetBg').hidden = true; }
+$('#settingsBtn').addEventListener('click', openSettings);
+$('#sheetClose').addEventListener('click', closeSettings);
+$('#sheetBg').addEventListener('click', e => { if(e.target === $('#sheetBg')) closeSettings(); });
+$('#voiceSel').addEventListener('change', e => { settings.voiceURI = e.target.value; saveSettings(); fillVoiceSelect(); });
+$('#rateRange').addEventListener('input', e => { settings.rate = Number(e.target.value); $('#rateVal').textContent = settings.rate.toFixed(2) + '×'; saveSettings(); });
+$('#voiceTest').addEventListener('click', () => speakText('Hello! This is how I will read your facts. Did you know that octopuses have three hearts?'));
+if('speechSynthesis' in window && speechSynthesis.addEventListener){
+  speechSynthesis.addEventListener('voiceschanged', () => { if(!$('#sheetBg').hidden) fillVoiceSelect(); });
+}
+
+$('#exportBtn').addEventListener('click', () => {
+  const data = { app: 'FactLingo', version: 2, exported: new Date().toISOString(), words, favs, stats, settings };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'factlingo-backup-' + dayKey() + '.json';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  toast('Backup exported (' + words.length + ' words)');
+});
+$('#importBtn').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', async e => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if(!file) return;
+  try{
+    const data = JSON.parse(await file.text());
+    if(!data || !Array.isArray(data.words)) throw new Error('this is not a FactLingo backup file');
+    const str = v => typeof v === 'string' ? v : '';
+    let nw = 0, nf = 0;
+    data.words.forEach(w => {
+      if(!w || typeof w.word !== 'string' || !w.word.trim()) return;
+      const word = w.word.trim().toLowerCase();
+      if(words.some(x => x.word === word)) return;
+      words.push(ensureSrs({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        word, translation: str(w.translation) || '…', example: str(w.example), pos: str(w.pos), definition: str(w.definition),
+        added: Number(w.added) || Date.now(), known: Number(w.known) || 0, box: Number(w.box), due: Number(w.due)
+      }));
+      nw++;
+    });
+    (Array.isArray(data.favs) ? data.favs : []).forEach(f => {
+      if(!f || typeof f.title !== 'string' || favs.some(x => x.title === f.title)) return;
+      favs.push({ title: f.title, extract: str(f.extract), image: str(f.image) || null, imageFallback: str(f.imageFallback) || null, category: str(f.category) || 'general', quiz: null, url: str(f.url), saved: Number(f.saved) || Date.now() });
+      nf++;
+    });
+    if(data.stats && data.stats.days && typeof data.stats.days === 'object'){
+      Object.entries(data.stats.days).forEach(([k, v]) => {
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== 'object') return;
+        const cur = stats.days[k] || (stats.days[k] = {});
+        ['facts', 'quizRight', 'quizTotal', 'cards', 'saved'].forEach(f => { cur[f] = Math.max(Number(cur[f]) || 0, Number(v[f]) || 0); });
+      });
+      saveStats();
+    }
+    saveWords(); saveFavs(); deckDirty = true;
+    updateBadges(); markSavedSpans();
+    toast('Imported ' + nw + (nw === 1 ? ' new word' : ' new words') + ' and ' + nf + (nf === 1 ? ' favorite' : ' favorites'));
+  }catch(err){
+    toast('Import failed: ' + err.message);
+  }
+});
+$('#clearCache').addEventListener('click', () => {
+  factCache = []; LS.set('factlingo_factcache', []);
+  tCache.clear(); candCache.clear(); mmCache.clear(); ctxCache.clear();
+  try{ localStorage.removeItem('factlingo_tcache'); localStorage.removeItem('factlingo_cands'); }catch(e){}
+  fillOfflineInfo(); toast('Offline cache cleared');
+});
+
+/* ===== BOOK: eigene PDF-Datei wird lokal importiert (nichts wird hochgeladen) ===== */
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let book = LS.get('factlingo_book', null), _bdb = null;
+const saveBook = () => LS.set('factlingo_book', book);
+function bdb(){ return _bdb || (_bdb = new Promise((ok, no) => { const r = indexedDB.open('factlingo_book', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); }
+async function dbGet(k){ const db = await bdb(); return new Promise((ok, no) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
+async function dbPut(k, v){ const db = await bdb(); return new Promise((ok, no) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = () => no(t.error); }); }
+async function dbClear(){ const db = await bdb(); return new Promise((ok, no) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = ok; t.onerror = () => no(t.error); }); }
+function loadPdfJs(){
+  return new Promise((ok, no) => {
+    if(window.pdfjsLib) return ok();
+    const sc = document.createElement('script'); sc.src = PDFJS + 'pdf.min.js';
+    sc.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(); };
+    sc.onerror = () => no(new Error('Could not load the PDF reader. An internet connection is needed once for the import.'));
+    document.head.appendChild(sc);
+  });
+}
+/* ---- Buch-Import: Text in Zeilen/Absätze, Bilder per Operatorliste ---- */
+function pdfLines(tc){
+  const its=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],sz:Math.hypot(i.transform[0],i.transform[1])||i.height,w:i.width}));
+  its.sort((a,b)=>b.y-a.y||a.x-b.x);
+  const lines=[];
+  for(const it of its){
+    const l=lines[lines.length-1];
+    if(l&&Math.abs(l.y-it.y)<Math.max(2,it.sz*.35)) l.items.push(it); else lines.push({y:it.y,items:[it]});
+  }
+  return lines.map(l=>{
+    l.items.sort((a,b)=>a.x-b.x);
+    let t='',end=null;
+    for(const it of l.items){
+      if(end!==null&&it.x-end>it.sz*.15&&!/\s$/.test(t)&&!/^\s/.test(it.s)) t+=' ';
+      t+=it.s; end=it.x+it.w;
+    }
+    const main=l.items.reduce((a,b)=>b.s.length>a.s.length?b:a);
+    return {y:l.y,x:l.items[0].x,sz:main.sz,text:t.replace(/\s+/g,' ').trim()};
+  }).filter(l=>l.text);
+}
+function pdfBlocks(lines,L,B){
+  const out=[]; let cur=null, prev=null;
+  for(const ln of lines){
+    const kind=ln.sz>B*1.12?'h':ln.sz<B*.88?'s':'p';
+    const gap=prev?prev.y-ln.y:0, pitch=prev?prev.sz*1.35:0;
+    const brk=!cur||cur.t!==kind||gap>pitch*1.25||(kind==='p'&&ln.x>L+8)||(kind==='s'&&/^\*\d/.test(ln.text));
+    if(brk){cur={t:kind,y:ln.y,x:ln.text};out.push(cur)}
+    else cur.x=(/[A-Za-z]-$/.test(cur.x)&&/^[a-z]/.test(ln.text))?cur.x.slice(0,-1)+ln.text:cur.x+' '+ln.text;
+    prev=ln;
+  }
+  return out;
+}
+function pdfLayout(pages){ // pages: Arrays von Zeilen -> Grundschriftgröße B und linker Rand L
+  const sz={},xs={};
+  pages.forEach(ls=>ls.forEach(l=>{const k=Math.round(l.sz*2)/2; sz[k]=(sz[k]||0)+l.text.length;}));
+  const B=+Object.keys(sz).sort((a,b)=>sz[b]-sz[a])[0];
+  pages.forEach(ls=>ls.forEach(l=>{ if(Math.abs(l.sz-B)<.6){const k=Math.round(l.x); xs[k]=(xs[k]||0)+1;} }));
+  const L=+Object.keys(xs).sort((a,b)=>xs[b]-xs[a])[0];
+  return {B,L};
+}
+async function pdfImages(page,lib,vp){
+  const O=lib.OPS, ops=await page.getOperatorList(), res=[];
+  let m=[1,0,0,1,0,0]; const st=[];
+  for(let k=0;k<ops.fnArray.length;k++){
+    const f=ops.fnArray[k], a=ops.argsArray[k];
+    if(f===O.save) st.push(m.slice());
+    else if(f===O.restore) m=st.pop()||[1,0,0,1,0,0];
+    else if(f===O.transform) m=lib.Util.transform(m,a);
+    else if(f===O.paintFormXObjectBegin){ st.push(m.slice()); if(a&&a[0]) m=lib.Util.transform(m,a[0]); }
+    else if(f===O.paintFormXObjectEnd) m=st.pop()||[1,0,0,1,0,0];
+    else if(f===O.paintImageXObject||f===O.paintInlineImageXObject||f===O.paintImageMaskXObject){
+      const pts=[[0,0],[1,0],[0,1],[1,1]].map(([u,v])=>[m[0]*u+m[2]*v+m[4],m[1]*u+m[3]*v+m[5]]);
+      const xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
+      const w=Math.max(...xs)-Math.min(...xs), h=Math.max(...ys)-Math.min(...ys);
+      if(w<50||h<40) continue;
+      const v=pts.map(p=>vp.convertToViewportPoint(p[0],p[1]));
+      const vx=v.map(p=>p[0]), vy=v.map(p=>p[1]);
+      res.push({y:Math.max(...ys),r:[Math.min(...vx),Math.min(...vy),Math.max(...vx),Math.max(...vy)]});
+    }
+  }
+  return res;
+}
+
+async function importBook(file){
+  const area = $('#bookArea');
+  bkImporting = true; bkIndex = null;
+  const prog = (t, f) => { area.innerHTML = '<div class="empty"><div class="empty-ic">📖</div><p><b>' + esc(t) + '</b></p><div class="progress" style="margin-top:14px"><div class="progress-bar" style="width:' + Math.round((f || 0) * 100) + '%"></div></div><p class="muted small" style="margin-top:10px">This happens only once. Please keep the app open.</p></div>'; };
+  try{
+    prog('Loading PDF reader …', 0); await loadPdfJs();
+    const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const N = pdf.numPages, SC = 1.6;
+    const s0 = Math.min(Math.max(N - 1, 0), Math.floor(N * .1)), sample = [];
+    for(let n = s0 + 1; n <= Math.min(N, s0 + 30); n++){ const p = await pdf.getPage(n); sample.push(pdfLines(await p.getTextContent())); }
+    const { B, L } = pdfLayout(sample);
+    await dbClear();
+    for(let n = 1; n <= N; n++){
+      prog('Importing page ' + n + ' of ' + N, n / N);
+      const page = await pdf.getPage(n), vp = page.getViewport({ scale: SC });
+      const blocks = pdfBlocks(pdfLines(await page.getTextContent()), L, B);
+      const imgs = await pdfImages(page, pdfjsLib, vp);
+      if(imgs.length){
+        const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        for(const im of imgs){
+          const x0 = Math.max(0, Math.round(im.r[0])), y0 = Math.max(0, Math.round(im.r[1]));
+          const w = Math.min(c.width, Math.round(im.r[2])) - x0, h = Math.min(c.height, Math.round(im.r[3])) - y0;
+          if(w < 20 || h < 20) continue;
+          const t = document.createElement('canvas'); t.width = w; t.height = h;
+          t.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h);
+          blocks.push({ t: 'i', y: im.y, x: t.toDataURL('image/jpeg', .72) });
+        }
+      }
+      blocks.sort((a, b) => b.y - a.y);
+      await dbPut('p' + n, blocks.map(b => ({ t: b.t, x: b.x })));
+      page.cleanup();
+    }
+    let title = ''; try{ title = (await pdf.getMetadata()).info.Title || ''; }catch(e){}
+    book = { title: title || file.name.replace(/\.pdf$/i, ''), pages: N, page: 1, scroll: 0, fs: reader.fs };
+    saveBook();
+    try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+    bkImporting = false; bkOpen = true; toast('Book imported');
+    if($('#view-book').classList.contains('active')) renderBook();
+  }catch(err){
+    bkImporting = false;
+    area.innerHTML = '<div class="empty"><div class="empty-ic">⚠️</div><p><b>Import failed</b></p><p class="muted">' + esc(err.message || err) + '</p><button class="btn btn-primary full" id="bookPick">Try again</button></div>';
+    $('#bookPick').addEventListener('click', () => $('#bookFile').click());
+  }
+}
+/* ---- Reader ---- */
+const FONTS = { serif: "Georgia,'Iowan Old Style','Noto Serif','Times New Roman',serif", sans: "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif", mono: "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" };
+const WIDTHS = { narrow: { maxw: '28em', pad: '34px' }, medium: { maxw: '36em', pad: '22px' }, wide: { maxw: '100%', pad: '12px' } };
+let reader = Object.assign({ fs: (book && book.fs) || 1.08, font: 'serif', lh: 1.75, align: 'left', width: 'medium', tone: 'app', zones: false, autoTurn: true }, LS.get('factlingo_reader', {}));
+const saveReader = () => LS.set('factlingo_reader', reader);
+/* eine Schriftwahl für die ganze App (Facts, Book, alle Reiter) */
+function applyFont(){
+  document.documentElement.style.setProperty('--font-app', FONTS[reader.font] || FONTS.serif);
+  $$('#fontSeg button').forEach(b => { const on = b.dataset.font === reader.font; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+}
+applyFont();
+$('#fontSeg').addEventListener('click', e => { const b = e.target.closest('[data-font]'); if(b){ reader.font = b.dataset.font; saveReader(); applyFont(); applyReader(); } });
+$('#fontBtn').addEventListener('click', openSettings);
+let highlights = LS.get('factlingo_highlights', {});
+if(!highlights || typeof highlights !== 'object') highlights = {};
+const saveHighlights = () => LS.set('factlingo_highlights', highlights);
+const bookId = () => book.title + '|' + book.pages;
+const pageHl = () => (highlights[bookId()] || []).filter(x => x.p === book.page);
+
+let bkOpen = true, bkReady = false, bkSeq = 0, bkImporting = false, bkMarking = false, bkIndex = null, bkPanelName = '', bkQuery = '', bkSearchSeq = 0;
+const bkTts = { state: 'off', idx: 0, token: 0 };
+const svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
+const I = { back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', toc: 'M4 7h16M4 12h16M4 17h10', mark: 'M7 4h10v16l-5-4-5 4z', play: 'M8 5l11 7-11 7z', pause: 'M9 5v14M15 5v14', stop: 'M7 7h10v10H7z', pen: 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3' };
+
+function bookPos(){ if(book && bkReady && $('#view-book').classList.contains('active') && $('#bkScroll')){ book.scroll = $('#bkScroll').scrollTop; saveBook(); } }
+const markAt = p => (book.marks || []).findIndex(m => m.p === p);
+function updateMarkBtn(){ const b = $('#bkMark'); if(!b) return; const on = markAt(book.page) >= 0; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+function applyReader(){
+  $('#view-book').dataset.tone = reader.tone;
+  const p = $('#bookPage'); if(!p) return;
+  const w = WIDTHS[reader.width] || WIDTHS.medium;
+  p.style.fontSize = reader.fs + 'rem';
+  p.style.setProperty('--font', FONTS[reader.font] || FONTS.serif);
+  p.style.setProperty('--lh', reader.lh);
+  p.style.setProperty('--align', reader.align);
+  p.style.setProperty('--maxw', w.maxw);
+  p.style.setProperty('--pad', w.pad);
+  p.dataset.align = reader.align;
+}
+function updateScrub(n){
+  const s = $('#bkScrub'); if(!s) return;
+  s.value = n;
+  $('#bkInfo').textContent = 'Page ' + n + ' of ' + book.pages + ' · ' + Math.round(n / book.pages * 100) + ' %';
+}
+function applyHighlights(){
+  const sents = $$('#bookPage .sent'), list = pageHl();
+  sents.forEach((s, i) => s.classList.toggle('hl', list.some(h => h.s === i && h.t === s.textContent.trim())));
+}
+function toggleHighlight(sent){
+  const i = $$('#bookPage .sent').indexOf(sent), t = sent.textContent.trim();
+  if(i < 0 || !t) return;
+  const id = bookId(), list = highlights[id] || (highlights[id] = []);
+  const at = list.findIndex(h => h.p === book.page && h.s === i);
+  if(at >= 0) list.splice(at, 1); else list.push({ p: book.page, s: i, t });
+  saveHighlights(); applyHighlights();
+}
+
+/* target: {s: scrollTop} | {h: Überschrift-Nr.} | {q: Suchtext} | {hl: Satz-Nr.} */
+async function bookShow(n, target){
+  const seq = ++bkSeq;
+  n = Math.max(1, Math.min(book.pages, n || 1));
+  bkReady = false;
+  let blocks = [];
+  try{ blocks = (await dbGet('p' + n)) || []; }catch(e){ toast('Could not read the page'); }
+  const page = $('#bookPage');
+  if(seq !== bkSeq || !page || !book) return false;
+  page.innerHTML = blocks.length ? blocks.map(b =>
+    b.t === 'i' ? '<img class="bk-img" src="' + esc(b.x) + '" alt="Figure">'
+    : b.t === 'h' ? '<h3 class="bk-h">' + wrapSentences(b.x) + '</h3>'
+    : '<p class="bk-' + b.t + '">' + wrapSentences(b.x) + '</p>').join('') : '<p class="muted">No text on this page.</p>';
+  book.page = n; applyHighlights(); updateMarkBtn(); updateScrub(n);
+  $('#bkPrev').disabled = $('#bkPrev2').disabled = n <= 1;
+  $('#bkNext').disabled = $('#bkNext2').disabled = n >= book.pages;
+  const sc = $('#bkScroll'); target = target || {};
+  let el = null;
+  if(target.h != null) el = $$('#bookPage .bk-h')[target.h];
+  if(target.hl != null) el = $$('#bookPage .sent')[target.hl];
+  if(target.q){ const q = target.q.toLowerCase(); el = $$('#bookPage .sent').find(x => x.textContent.toLowerCase().includes(q)) || $$('#bookPage p, #bookPage h3').find(x => x.textContent.toLowerCase().includes(q)); }
+  sc.scrollTop = el ? 0 : (target.s || 0);
+  if(el){ sc.scrollTop = el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 90; if(target.q || target.hl != null){ el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1800); } }
+  book.scroll = sc.scrollTop; bkReady = true; saveBook();
+  return true;
+}
+function goPage(n, target){
+  if(n < 1 || n > book.pages) return;
+  closePopup(); stopReading();
+  bookShow(n, target);
+}
+
+/* ---- Vorlesen ---- */
+function bkTtsUi(){
+  const b = $('#bkPlay'); if(!b) return;
+  const playing = bkTts.state === 'playing';
+  b.innerHTML = svg(playing ? I.pause : I.play) + (playing ? 'Pause' : bkTts.state === 'paused' ? 'Resume' : 'Listen');
+  b.classList.toggle('on', playing);
+  $('#bkStop').disabled = bkTts.state === 'off';
+}
+function bkTtsReset(){ bkTts.state = 'off'; bkTts.idx = 0; bkTts.token++; bkTtsUi(); }
+function bkSpeakFrom(start){
+  if(!('speechSynthesis' in window)){ toast('Read aloud is not supported in this browser'); return; }
+  const nodes = $$('#bookPage .sent').filter(n => n.textContent.trim());
+  const token = ++bkTts.token;
+  bkTts.state = 'playing'; bkTts.idx = Math.min(start, Math.max(0, nodes.length - 1)); bkTtsUi();
+  const turn = async () => {
+    if(token !== bkTts.token) return;
+    clearReading();
+    if(!reader.autoTurn || book.page >= book.pages){ bkTtsReset(); return; }
+    closePopup();
+    const ok = await bookShow(book.page + 1);
+    if(ok && token === bkTts.token) bkSpeakFrom(0);
+  };
+  if(!nodes.length){ if(reader.autoTurn) setTimeout(turn, 900); else { bkTtsReset(); toast('No text on this page'); } return; }
+  queueSpeech(nodes.slice(bkTts.idx).map(n => ({ node: n, text: n.textContent.trim() })),
+    it => {
+      if(token !== bkTts.token) return;
+      clearReading(); bkTts.idx = nodes.indexOf(it.node); it.node.classList.add('reading');
+      const sc = $('#bkScroll'), r = it.node.getBoundingClientRect(), v = sc.getBoundingClientRect();
+      if(!popState && (r.top < v.top + 64 || r.bottom > v.bottom - 140)) sc.scrollBy({ top: r.top - v.top - 90, behavior: 'smooth' });
+    }, turn);
+}
+/* Pause = abbrechen und Satz merken; speechSynthesis.pause() ist auf Mobilgeräten unzuverlässig */
+function bkPause(){
+  bkTts.token++; bkTts.state = 'paused'; speechSeq++;
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  bkTtsUi();
+}
+function bkPlayPause(){
+  if(bkTts.state === 'playing') bkPause();
+  else { const from = bkTts.state === 'paused' ? bkTts.idx : 0; stopReading(); bkSpeakFrom(from); }
+}
+
+/* ---- Panels: Inhalt, Suche, Lesezeichen, Marker, Aa ---- */
+async function buildIndex(progress){
+  if(bkIndex && bkIndex.id === bookId()) return bkIndex;
+  const id = bookId(), pages = [], total = book.pages;
+  for(let n = 1; n <= total; n++){
+    pages.push(((await dbGet('p' + n)) || []).filter(b => b.t !== 'i'));
+    if(n % 25 === 0 && progress) progress(n, total);
+  }
+  return (bkIndex = { id, pages });
+}
+function closePanel(){ const p = $('#bkPanelBg'); if(p){ p.hidden = true; p.innerHTML = ''; } bkPanelName = ''; bkSearchSeq++; }
+function openPanel(name){
+  closePopup(); bkPanelName = name; bkSearchSeq++;
+  const bg = $('#bkPanelBg'); bg.hidden = false;
+  if(name === 'aa'){ renderAa(bg); return; }
+  const tabs = [['toc', 'Contents'], ['search', 'Search'], ['marks', 'Bookmarks'], ['hl', 'Highlights']];
+  bg.innerHTML = '<div class="bk-panel tall" role="dialog" aria-label="Book navigation"><div class="bk-phead"><div class="seg">' +
+    tabs.map(t => '<button data-panel="' + t[0] + '"' + (t[0] === name ? ' class="on"' : '') + '>' + t[1] + '</button>').join('') +
+    '</div><button class="bk-btn" data-close aria-label="Close">✕</button></div><div class="bk-pbody" id="bkBody"></div></div>';
+  ({ toc: renderToc, search: renderSearch, marks: renderMarks, hl: renderHls })[name]();
+}
+const item = (attrs, title, sub, del) => '<div class="bk-item"><button class="bk-go" ' + attrs + '>' + title + '<small>' + sub + '</small></button>' + (del ? '<button class="bk-btn" ' + del + ' aria-label="Remove">✕</button>' : '') + '</div>';
+async function renderToc(){
+  const body = $('#bkBody'), seq = bkSearchSeq;
+  body.innerHTML = '<p class="muted small"><span class="spinner"></span> Looking for chapters…</p>';
+  const ix = await buildIndex();
+  if(seq !== bkSearchSeq) return;
+  let html = '', last = '';
+  ix.pages.forEach((blocks, p) => {
+    let h = -1;
+    blocks.forEach(b => {
+      if(b.t !== 'h') return;
+      h++;
+      const t = b.x.trim();
+      if(t.length < 2 || /^[\d\s.\-–]+$/.test(t) || t === last) return;
+      last = t;
+      html += item('data-p="' + (p + 1) + '" data-h="' + h + '"', esc(t.slice(0, 120)), 'Page ' + (p + 1));
+    });
+  });
+  body.innerHTML = html || '<p class="muted small">No headings were detected in this PDF. Use Search or the page slider instead.</p>';
+}
+function renderSearch(){
+  $('#bkBody').innerHTML = '<input class="input" id="bkQ" type="search" placeholder="Search in this book…" autocomplete="off" style="margin-top:4px"><p class="muted small" id="bkQInfo" style="margin:8px 0"></p><div id="bkHits"></div>';
+  const q = $('#bkQ'); let t;
+  q.value = bkQuery;
+  q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => runSearch(q.value), 250); });
+  if(bkQuery) runSearch(bkQuery); else q.focus();
+}
+async function runSearch(raw){
+  if(bkPanelName !== 'search') return;
+  const seq = ++bkSearchSeq, q = raw.trim(); bkQuery = raw;
+  const info = $('#bkQInfo'), hits = $('#bkHits');
+  hits.innerHTML = '';
+  if(q.length < 2){ info.textContent = q ? 'Type at least 2 characters.' : ''; return; }
+  info.textContent = 'Searching…';
+  const ix = await buildIndex((n, N) => { if(seq === bkSearchSeq) info.textContent = 'Reading page ' + n + ' of ' + N + '…'; });
+  if(seq !== bkSearchSeq) return;
+  const re = new RegExp(reEsc(q), 'i'), out = [];
+  for(let p = 0; p < ix.pages.length && out.length < 100; p++){
+    for(const b of ix.pages[p]){
+      const m = re.exec(b.x); if(!m) continue;
+      const a = Math.max(0, m.index - 40), z = m.index + m[0].length;
+      out.push(item('data-p="' + (p + 1) + '" data-q="' + esc(q) + '"', (a ? '…' : '') + esc(b.x.slice(a, m.index)) + '<mark>' + esc(m[0]) + '</mark>' + esc(b.x.slice(z, z + 60)) + (b.x.length > z + 60 ? '…' : ''), 'Page ' + (p + 1)));
+      if(out.length >= 100) break;
+    }
+  }
+  info.textContent = out.length ? (out.length >= 100 ? 'First 100 matches' : out.length + (out.length === 1 ? ' match' : ' matches')) : 'No matches.';
+  hits.innerHTML = out.join('');
+}
+function renderMarks(){
+  const ms = (book.marks || []).slice().sort((a, b) => a.p - b.p);
+  $('#bkBody').innerHTML = ms.length ? ms.map(m =>
+    item('data-p="' + m.p + '" data-s="' + (m.s || 0) + '"', '<b>Page ' + m.p + '</b>', esc(m.t || ''), 'data-delmark="' + m.p + '"') +
+    '<input class="input bk-note" data-note="' + m.p + '" maxlength="200" placeholder="Add a note…" value="' + esc(m.note || '') + '">').join('')
+    : '<p class="muted small">No bookmarks yet. Tap the bookmark symbol at the top to mark a page.</p>';
+}
+function renderHls(){
+  const hs = (highlights[bookId()] || []).slice().sort((a, b) => a.p - b.p || a.s - b.s);
+  $('#bkBody').innerHTML = hs.length ? hs.map(h => item('data-p="' + h.p + '" data-hl="' + h.s + '"', esc(h.t), 'Page ' + h.p, 'data-delhl="' + h.p + ':' + h.s + '"')).join('')
+    : '<p class="muted small">No highlights yet. Tap “Highlight” below the page, then tap a sentence.</p>';
+}
+function renderAa(bg){
+  const seg = (key, opts) => '<div class="seg">' + opts.map(o => '<button data-set="' + key + '" data-v="' + o[0] + '"' + (reader[key] === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
+  bg.innerHTML = '<div class="bk-panel" role="dialog" aria-label="Reader settings"><div class="bk-phead"><h2>Reader settings</h2><button class="bk-btn" data-close aria-label="Close">✕</button></div><div class="bk-pbody">' +
+    '<label class="set-lbl" for="bkFs">Text size <span id="bkFsVal">' + Math.round(reader.fs * 16) + ' px</span></label><input type="range" id="bkFs" min="0.9" max="1.6" step="0.05" value="' + reader.fs + '">' +
+    '<label class="set-lbl" for="bkLh">Line spacing <span id="bkLhVal">' + Number(reader.lh).toFixed(2) + '</span></label><input type="range" id="bkLh" min="1.3" max="2.2" step="0.05" value="' + reader.lh + '">' +
+    '<div class="set-lbl">Font (whole app)</div>' + seg('font', [['serif', 'Serif'], ['sans', 'Sans'], ['mono', 'Mono']]) +
+    '<div class="set-lbl">Alignment</div>' + seg('align', [['left', 'Left'], ['justify', 'Justified']]) +
+    '<div class="set-lbl">Page width</div>' + seg('width', [['narrow', 'Narrow'], ['medium', 'Medium'], ['wide', 'Wide']]) +
+    '<div class="set-lbl">Reading theme (book only)</div>' + seg('tone', [['app', 'Like app'], ['latte', 'Latte'], ['espresso', 'Espresso'], ['sepia', 'Sepia']]) +
+    '<label class="bk-check">Tap zones (left back, right next)<input type="checkbox" data-check="zones"' + (reader.zones ? ' checked' : '') + '></label>' +
+    '<label class="bk-check">Turn pages while reading aloud<input type="checkbox" data-check="autoTurn"' + (reader.autoTurn ? ' checked' : '') + '></label>' +
+    '<button class="btn btn-ghost full" id="bkAppTheme">Switch app light / dark</button>' +
+    '<button class="btn btn-ghost full" id="bkVoice">Voice and speed…</button></div></div>';
+}
+function panelClick(e){
+  const bg = $('#bkPanelBg'), t = e.target;
+  if(t === bg || t.closest('[data-close]')){ closePanel(); return; }
+  const tab = t.closest('[data-panel]'); if(tab){ openPanel(tab.dataset.panel); return; }
+  const set = t.closest('[data-set]');
+  if(set){ reader[set.dataset.set] = set.dataset.v; saveReader(); applyFont(); applyReader(); set.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === set)); return; }
+  if(t.closest('#bkAppTheme')){ $('#themeBtn').click(); return; }
+  if(t.closest('#bkVoice')){ closePanel(); stopReading(); openSettings(); return; }
+  const dm = t.closest('[data-delmark]');
+  if(dm){ book.marks = book.marks.filter(m => m.p !== +dm.dataset.delmark); saveBook(); renderMarks(); updateMarkBtn(); return; }
+  const dh = t.closest('[data-delhl]');
+  if(dh){ const [p, s] = dh.dataset.delhl.split(':').map(Number); highlights[bookId()] = highlights[bookId()].filter(h => !(h.p === p && h.s === s)); saveHighlights(); renderHls(); applyHighlights(); return; }
+  const go = t.closest('.bk-go');
+  if(go){
+    const d = go.dataset, target = d.h != null ? { h: +d.h } : d.q ? { q: d.q } : d.hl != null ? { hl: +d.hl } : { s: +d.s || 0 };
+    closePanel(); goPage(+d.p, target);
+  }
+}
+function panelInput(e){
+  const t = e.target;
+  if(t.id === 'bkFs'){ reader.fs = book.fs = Number(t.value); $('#bkFsVal').textContent = Math.round(reader.fs * 16) + ' px'; saveReader(); saveBook(); applyReader(); }
+  if(t.id === 'bkLh'){ reader.lh = Number(t.value); $('#bkLhVal').textContent = reader.lh.toFixed(2); saveReader(); applyReader(); }
+  if(t.dataset.check){ reader[t.dataset.check] = t.checked; saveReader(); }
+  if(t.dataset.note){ const m = book.marks[markAt(+t.dataset.note)]; if(m){ m.note = t.value; saveBook(); } }
+}
+
+function toggleChrome(){ $('.bk-reader').classList.toggle('chrome-off'); }
+function bindReader(){
+  const sc = $('#bkScroll');
+  let sx = 0, sy = 0, st = 0, multi = false, swiped = 0, scT;
+  sc.addEventListener('touchstart', e => { multi = e.touches.length > 1; const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
+  sc.addEventListener('touchend', e => {
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if(!multi && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - st < 800 && !String(window.getSelection())){
+      swiped = Date.now(); goPage(book.page + (dx < 0 ? 1 : -1));
+    }
+  }, { passive: true });
+  sc.addEventListener('scroll', () => { closePopup(); clearTimeout(scT); scT = setTimeout(bookPos, 400); }, { passive: true });
+  sc.addEventListener('click', e => {
+    if(Date.now() - swiped < 400){ e.stopPropagation(); return; }
+    if(e.target.closest('button')) return;
+    if(bkMarking){ const s = e.target.closest('.sent'); if(s){ e.stopPropagation(); toggleHighlight(s); return; } }
+    if(e.target.closest('.w') || popState || String(window.getSelection())) return;
+    const r = sc.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+    if(x < .3){ if(reader.zones) goPage(book.page - 1); }
+    else if(x > .7){ if(reader.zones) goPage(book.page + 1); }
+    else toggleChrome();
+  });
+}
+function renderHome(area){
+  area.innerHTML = '<div class="bk-home"><div class="empty-ic">📖</div><h2>' + esc(book.title) + '</h2><p class="muted" style="margin-top:8px">Page ' + book.page + ' of ' + book.pages + ' · ' + Math.round(book.page / book.pages * 100) + ' %</p>' +
+    '<button class="btn btn-primary" id="bkOpen">Continue reading</button><button class="btn btn-ghost" id="bookPick">Import another PDF</button><button class="btn btn-ghost" id="bkRemove">Remove book</button></div>';
+  $('#bkOpen').onclick = () => { bkOpen = true; renderBook(); };
+  $('#bookPick').onclick = () => { if(confirm('Importing replaces the current book and its bookmarks. Continue?')) $('#bookFile').click(); };
+  $('#bkRemove').onclick = async () => { if(!confirm('Remove the book from this device? Your saved words stay.')) return; await dbClear(); delete highlights[bookId()]; saveHighlights(); book = null; bkIndex = null; LS.set('factlingo_book', null); renderBook(); };
+}
+function setReaderMode(on){
+  $('.app').classList.toggle('reader-on', on);
+  $('#view-book').classList.toggle('reader', on);
+}
+function renderBook(){
+  const area = $('#bookArea');
+  $('#view-book').dataset.tone = reader.tone;
+  bkReady = false;
+  if(bkImporting){ setReaderMode(false); return; }
+  if(!book){
+    setReaderMode(false);
+    area.innerHTML = '<div class="empty"><div class="empty-ic">📖</div><p><b>Read a book here</b></p><p class="muted">Choose a PDF from your phone. It is processed on this device only and never uploaded. Every word is tappable for the German meaning, and the app remembers where you stopped.</p><button class="btn btn-primary full" id="bookPick">📂 Choose PDF</button></div>';
+    $('#bookPick').addEventListener('click', () => $('#bookFile').click());
+    return;
+  }
+  if(!bkOpen){ setReaderMode(false); renderHome(area); return; }
+  setReaderMode(true); $('#view-book').scrollTop = 0;
+  book.marks = book.marks || [];
+  bkMarking = false;
+  area.innerHTML = '<div class="bk-reader">' +
+    '<div class="bk-scroll" id="bkScroll"><article class="bk-page" id="bookPage" lang="en"></article>' +
+      '<div class="bk-nav"><button class="btn btn-ghost" id="bkPrev2">← Previous</button><button class="btn btn-ghost" id="bkNext2">Next →</button></div></div>' +
+    '<div class="bk-top"><button class="bk-btn" id="bkBack" aria-label="Back to book overview and import">' + svg(I.back) + '</button><div class="bk-name">' + esc(book.title) + '</div>' +
+      '<button class="bk-btn" id="bkToc" aria-label="Contents and search">' + svg(I.toc) + '</button><button class="bk-btn" id="bkMark" aria-label="Bookmark this page">' + svg(I.mark) + '</button><button class="bk-btn" id="bkAa" aria-label="Reader settings">Aa</button></div>' +
+    '<div class="bk-bot"><div class="bk-banner" id="bkBanner" hidden>Tap a sentence to highlight it or to remove the highlight</div>' +
+      '<div class="bk-row"><button class="bk-btn" id="bkPrev" aria-label="Previous page">' + svg(I.back) + '</button><input type="range" id="bkScrub" min="1" max="' + book.pages + '" step="1" aria-label="Go to page"><button class="bk-btn" id="bkNext" aria-label="Next page">' + svg(I.next) + '</button></div>' +
+      '<div class="bk-row"><button class="bk-btn bk-act" id="bkPlay"></button><button class="bk-btn bk-act" id="bkStop" aria-label="Stop reading">' + svg(I.stop) + '</button><div class="bk-info" id="bkInfo"></div><button class="bk-btn bk-act" id="bkHl" aria-pressed="false">' + svg(I.pen) + 'Highlight</button></div></div>' +
+    '<div class="bk-panel-bg" id="bkPanelBg" hidden></div></div>';
+  applyReader(); bkTtsUi(); bindReader();
+  $('#bkPrev').onclick = $('#bkPrev2').onclick = () => goPage(book.page - 1);
+  $('#bkNext').onclick = $('#bkNext2').onclick = () => goPage(book.page + 1);
+  $('#bkScrub').oninput = e => updateScrub(+e.target.value);
+  $('#bkScrub').onchange = e => goPage(+e.target.value);
+  $('#bkBack').onclick = () => { bookPos(); stopReading(); closePopup(); bkOpen = false; renderBook(); };
+  $('#bkToc').onclick = () => openPanel('toc');
+  $('#bkAa').onclick = () => openPanel('aa');
+  $('#bkMark').onclick = () => {
+    if(!bkReady) return;
+    const i = markAt(book.page);
+    if(i >= 0){ book.marks.splice(i, 1); toast('Bookmark removed'); }
+    else { book.marks.push({ p: book.page, s: Math.round($('#bkScroll').scrollTop), t: $('#bookPage').textContent.trim().slice(0, 60) }); toast('🔖 Bookmark set on page ' + book.page); }
+    saveBook(); updateMarkBtn();
+  };
+  $('#bkPlay').onclick = bkPlayPause;
+  $('#bkStop').onclick = () => stopReading();
+  $('#bkHl').onclick = e => {
+    bkMarking = !bkMarking; closePopup();
+    const b = e.currentTarget; b.classList.toggle('on', bkMarking); b.setAttribute('aria-pressed', String(bkMarking));
+    $('#bkBanner').hidden = !bkMarking; $('#view-book').classList.toggle('bk-marking', bkMarking);
+  };
+  $('#bkPanelBg').addEventListener('click', panelClick);
+  $('#bkPanelBg').addEventListener('input', panelInput);
+  bookShow(book.page, { s: book.scroll });
+}
+$('#bookFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f){ stopReading(); setReaderMode(false); importBook(f); } });
+document.addEventListener('visibilitychange', () => { if(document.hidden){ bookPos(); stopReading(); } });
+window.addEventListener('pagehide', () => { bookPos(); stopReading(); });
+
+function switchTab(name){
+  bookPos();
+  closePopup();
+  stopReading();
+  if(name !== 'book'){ setReaderMode(false); closePanel(); }
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + name));
+  $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  if(name === 'words') renderWords();
+  if(name === 'learn'){ if(deckDirty || (!deck.length && !practiceAll)) startDeck(false); else renderCard(); }
+  if(name === 'favs') renderFavs();
+  if(name === 'book') renderBook();
+}
+$$('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && $('#bkPanelBg') && !$('#bkPanelBg').hidden){ closePanel(); return; }
+  if(e.target.matches('input, textarea, select')) return;
+  if(!$('#sheetBg').hidden && e.key !== 'Escape') return;
+  if((e.key === ' ' || e.key === 'Enter') && e.target.matches('button, a') && e.target.id !== 'fc') return;
+  if($('#view-book').classList.contains('active') && $('#bkScroll')){
+    const panel = !$('#bkPanelBg').hidden;
+    if(e.key === 'Escape' && panel) closePanel();
+    if(!panel && e.key === 'ArrowRight') goPage(book.page + 1);
+    if(!panel && e.key === 'ArrowLeft') goPage(book.page - 1);
+  }
+  if($('#view-facts').classList.contains('active')){
+    if(e.key === 'ArrowRight') nextFact();
+    if(e.key === 'ArrowLeft') prevFact();
+  }
+  if($('#view-learn').classList.contains('active') && $('#fc')){
+    if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); $('#fc').classList.toggle('flipped'); }
+    if(e.key === 'ArrowLeft' && $('#knownBtn')) $('#knownBtn').click();
+    if(e.key === 'ArrowRight' && $('#againBtn')) $('#againBtn').click();
+  }
+  if(e.key === 'Escape'){ closePopup(); closeSettings(); }
+});
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
+if('speechSynthesis' in window) speechSynthesis.getVoices();
+updateBadges();
+renderCatBar();
+nextFact();
+})();
+</script>
+</body>
+</html>
